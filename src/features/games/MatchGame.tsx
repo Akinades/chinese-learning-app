@@ -5,7 +5,8 @@ import { speak } from '../../lib/speech'
 import { py } from '../../lib/pinyin'
 import { useReward } from '../../components/useReward'
 import Loading from '../../components/Loading'
-import { GameFrame, LevelPicker, ResultModal, reportGame, useLevelWords } from './shared'
+import { Check, Footprints, Timer } from 'lucide-react'
+import { GameFrame, LevelPicker, Pill, ProgressBar, ResultModal, reportGame, useLevelWords } from './shared'
 
 const PAIRS = 6
 type Tile = { key: string; wordId: string; text: string; kind: 'zh' | 'th' }
@@ -60,23 +61,28 @@ export default function MatchGame() {
   }
 
   return (
-    <GameFrame title="จับคู่คำศัพท์ 配对" hint="จับคู่ตัวอักษรจีนกับความหมายภาษาไทยให้ครบ ยิ่งผิดน้อยยิ่งได้ XP มาก">
+    <GameFrame title="จับคู่คำศัพท์" zh="配对" hint="จับคู่ตัวอักษรจีนกับความหมายภาษาไทยให้ครบ ยิ่งผิดน้อยยิ่งได้ XP มาก">
       <LevelPicker level={level} onChange={setLevel} />
       {isLoading && <Loading />}
       {!isLoading && tiles.length === 0 && <p className="card-frame p-6 text-center">ระดับนี้มีคำศัพท์น้อยเกินไป</p>}
       {tiles.length > 0 && (
         <>
-          <div className="flex justify-between text-sm text-ink/60"><span>⏱ {seconds} วินาที</span><span>เดิน {moves} ครั้ง · จับคู่ {done.size}/{PAIRS}</span></div>
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <Pill icon={Timer}>{seconds} วินาที</Pill><Pill icon={Footprints}>เดิน {moves} ครั้ง</Pill><Pill icon={Check} tone="gold">จับคู่ {done.size}/{PAIRS}</Pill>
+            </div>
+            <ProgressBar value={done.size} max={PAIRS} />
+          </div>
           <div className="grid grid-cols-3 gap-3">
             {tiles.map((t, ti) => {
               const isDone = done.has(t.wordId)
-              const state = isDone ? 'animate-bounce-in border-emerald-700 bg-emerald-50 opacity-60'
-                : wrong.includes(t.key) ? 'animate-shake border-vermilion bg-vermilion/15'
-                : picked?.key === t.key ? 'border-vermilion bg-vermilion/10 ring-2 ring-vermilion/30'
-                : 'border-gold-light bg-white hover:border-vermilion'
+              const state = isDone ? 'animate-bounce-in bg-emerald-50 ring-2 ring-emerald-500 text-emerald-900 opacity-70'
+                : wrong.includes(t.key) ? 'animate-shake bg-rose-50 ring-2 ring-rose-500'
+                : picked?.key === t.key ? 'bg-vermilion/10 ring-2 ring-vermilion shadow-lg -translate-y-0.5'
+                : 'bg-white ring-2 ring-gold-light hover:-translate-y-0.5 hover:ring-vermilion hover:shadow-md'
               return (
                 <button key={`${round}-${t.key}`} disabled={isDone} onClick={() => tap(t)} style={{ animationDelay: isDone || wrong.length ? undefined : `${ti * 45}ms` }}
-                  className={`flex min-h-20 items-center justify-center rounded-xl border-2 p-2 text-center shadow-sm transition ${state} ${t.kind === 'zh' ? 'font-hanzi text-2xl font-bold' : 'text-sm'}`}>
+                  className={`flex min-h-24 items-center justify-center rounded-2xl p-2 text-center shadow-sm transition ${state} ${t.kind === 'zh' ? 'font-hanzi text-2xl font-bold' : 'text-sm font-medium'}`}>
                   {t.kind === 'zh' ? <span className="flex flex-col items-center"><span className="text-xs font-normal text-vermilion">{py(t.text)}</span>{t.text}</span> : t.text}
                 </button>
               )
@@ -84,7 +90,7 @@ export default function MatchGame() {
           </div>
         </>
       )}
-      <ResultModal open={finished} title="จับคู่ครบแล้ว! 🎉" reward={result}
+      <ResultModal open={finished} title="จับคู่ครบแล้ว!" reward={result}
         lines={[`ใช้เวลา ${seconds} วินาที`, `เดินทั้งหมด ${moves} ครั้ง (ต่ำสุด ${PAIRS})`]}
         onAgain={() => setRound((r) => r + 1)} onClose={() => setFinished(false)} />
     </GameFrame>

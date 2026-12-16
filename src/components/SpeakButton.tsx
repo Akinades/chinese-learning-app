@@ -1,3 +1,4 @@
+import { Volume2 } from 'lucide-react'
 import { useState } from 'react'
 import { speak, hasChineseVoice, speechSupported } from '../lib/speech'
 import { useToast } from './Toast'
@@ -27,7 +28,7 @@ export default function SpeakButton({ text, rate, className = '', size = 'md' }:
       aria-label={`ฟังเสียง ${text}`}
       className={`inline-flex shrink-0 items-center justify-center rounded-full border border-gold bg-white text-vermilion shadow-sm transition hover:bg-vermilion hover:text-white ${playing ? 'animate-pulse bg-vermilion text-white' : ''} ${dim} ${className}`}
     >
-      🔊
+      <Volume2 size={size === 'lg' ? 22 : size === 'sm' ? 14 : 18} />
     </button>
   )
 }

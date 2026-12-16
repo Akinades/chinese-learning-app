@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { BookOpen, ClipboardCheck, GraduationCap, Layers, Library, Pencil, Plus, Trash2 } from 'lucide-react'
 import type { Deck } from '../../lib/api'
 import { useAuth } from '../auth/AuthContext'
 import { createDeck, deleteDeck, fetchDecks, updateDeck, type DeckInput } from './api'
@@ -11,6 +12,7 @@ import { useConfirm } from '../../components/Confirm'
 import { KebabMenu, MenuItem } from '../../components/Menu'
 import Loading from '../../components/Loading'
 import Mascot from '../../components/Mascot'
+import PageHeader from '../../components/PageHeader'
 
 const empty: DeckInput = { title: '', description: '', level: '' }
 
@@ -64,38 +66,52 @@ export default function DecksPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="font-hanzi text-3xl font-bold">ชุดคำศัพท์ <span className="text-gold">词库</span></h1>
-        {isAdmin && <Button onClick={() => open('new')}>＋ เพิ่มชุดคำศัพท์</Button>}
-      </div>
+      <PageHeader
+        icon={Library}
+        title="ชุดคำศัพท์"
+        zh="词库"
+        subtitle="เลือกชุดคำศัพท์ที่ต้องการเรียนหรือทดสอบ"
+        action={isAdmin && (
+          <button type="button" onClick={() => open('new')} className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 font-semibold text-vermilion shadow-md transition hover:-translate-y-0.5 hover:shadow-lg">
+            <Plus size={18} /> เพิ่มชุดคำศัพท์
+          </button>
+        )}
+      />
 
-      {data?.length === 0 && <div className="card-frame flex flex-col items-center p-8 text-center text-ink/60"><Mascot mood="sleep" size={110} />ยังไม่มีชุดคำศัพท์</div>}
+      {data?.length === 0 && (
+        <div className="card-frame flex flex-col items-center p-10 text-center text-ink/60">
+          <Mascot mood="sleep" size={110} />
+          <p className="mt-2 font-hanzi font-semibold text-ink/70">ยังไม่มีชุดคำศัพท์</p>
+          <p className="text-sm">{isAdmin ? 'กดปุ่ม "เพิ่มชุดคำศัพท์" เพื่อเริ่มต้น' : 'โปรดรอผู้ดูแลเพิ่มชุดคำศัพท์'}</p>
+        </div>
+      )}
 
-      <div className="stagger grid gap-6 sm:grid-cols-2">
+      <div className="stagger grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
         {data?.map((d) => (
-          <article key={d.id} className="card-frame flex flex-col gap-3 p-5">
+          <article key={d.id} className="card-frame flex flex-col gap-4 p-5 transition duration-200 hover:-translate-y-1 hover:shadow-xl">
             <div className="flex items-start gap-4">
-              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-2 border-gold bg-vermilion font-hanzi text-sm font-bold text-white">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#c4262f] to-[#7d1620] font-hanzi text-sm font-bold text-white shadow-md shadow-vermilion/25 ring-2 ring-gold/60">
                 {d.level ?? '词'}
               </div>
               <div className="min-w-0 flex-1">
-                <h2 className="font-hanzi text-lg font-bold">{d.title}</h2>
-                <p className="text-sm text-ink/60">{d.description}</p>
-                <p className="mt-1 text-xs text-gold">{d.wordCount ?? 0} คำ</p>
+                <h2 className="truncate font-hanzi text-lg font-bold leading-snug">{d.title}</h2>
+                <p className="mt-0.5 line-clamp-2 min-h-[2.5rem] text-sm text-ink/60">{d.description || 'ชุดคำศัพท์ภาษาจีน'}</p>
               </div>
-            </div>
-            <div className="mt-auto flex flex-wrap items-center gap-2">
-              <Link to={`/study/${d.id}`} className="rounded-lg bg-vermilion px-3 py-1.5 font-semibold text-white shadow hover:bg-vermilion-dark">ทบทวน</Link>
-              <Link to={`/quiz/${d.id}`} className="rounded-lg border border-vermilion px-3 py-1.5 font-semibold text-vermilion hover:bg-vermilion/10">ทดสอบ</Link>
               {isAdmin && (
-                <div className="ml-auto">
-                  <KebabMenu label={`จัดการ ${d.title}`}>
-                    <MenuItem to={`/decks/${d.id}/words`}>📖 จัดการคำศัพท์</MenuItem>
-                    <MenuItem onClick={() => open(d)}>✏️ แก้ไขชุดคำศัพท์</MenuItem>
-                    <MenuItem onClick={() => onDelete(d)} danger>🗑 ลบชุดคำศัพท์</MenuItem>
-                  </KebabMenu>
-                </div>
+                <KebabMenu label={`จัดการ ${d.title}`}>
+                  <MenuItem to={`/decks/${d.id}/words`}><span className="flex items-center gap-2"><BookOpen size={16} /> จัดการคำศัพท์</span></MenuItem>
+                  <MenuItem onClick={() => open(d)}><span className="flex items-center gap-2"><Pencil size={16} /> แก้ไขชุดคำศัพท์</span></MenuItem>
+                  <MenuItem onClick={() => onDelete(d)} danger><span className="flex items-center gap-2"><Trash2 size={16} /> ลบชุดคำศัพท์</span></MenuItem>
+                </KebabMenu>
               )}
+            </div>
+            <div className="flex items-center gap-2 text-xs">
+              <span className="inline-flex items-center gap-1 rounded-full bg-gold/15 px-2.5 py-1 font-semibold text-[#8a6a14]"><Layers size={13} /> {d.wordCount ?? 0} คำ</span>
+              <span className="ml-auto text-ink/40">{(d.wordCount ?? 0) > 0 ? 'พร้อมเรียน' : 'ยังไม่มีคำ'}</span>
+            </div>
+            <div className="mt-auto grid grid-cols-2 gap-2">
+              <Link to={`/study/${d.id}`} className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-vermilion px-3 py-2.5 font-semibold text-white shadow-md shadow-vermilion/20 transition hover:bg-vermilion-dark"><GraduationCap size={17} /> เรียน</Link>
+              <Link to={`/quiz/${d.id}`} className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-vermilion/40 px-3 py-2.5 font-semibold text-vermilion transition hover:bg-vermilion/10"><ClipboardCheck size={17} /> ทดสอบ</Link>
             </div>
           </article>
         ))}

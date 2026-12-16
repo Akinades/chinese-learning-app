@@ -1,12 +1,15 @@
 import 'dotenv/config'
 import express, { type NextFunction, type Request, type Response } from 'express'
 import cors from 'cors'
+import helmet from 'helmet'
+import { rateLimit } from 'express-rate-limit'
+import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import mongoose from 'mongoose'
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
-import { Deck, Lesson, ReviewLog, User, UserCard, Word } from './models.js'
+import { Deck, Lesson, RefreshToken, ReviewLog, User, UserCard, Word } from './models.js'
 import { Progress } from './models.js'
 import { ACHIEVEMENTS, award, bangkokDate, getProgress, levelFor, xpForLevel } from './progress.js'
 import { seedContent } from './seed.js'
@@ -21,9 +24,37 @@ async function ensureAdmin() {
 const { MONGODB_URI, MONGODB_DB = 'chinese_learning', JWT_SECRET, PORT = '4100' } = process.env
 if (!MONGODB_URI || !JWT_SECRET) throw new Error('ต้องตั้งค่า MONGODB_URI และ JWT_SECRET ใน .env')
 
+const PROD = process.env.NODE_ENV === 'production'
+const ACCESS_TTL = '15m'
+const REFRESH_DAYS = 30
+const RT_COOKIE = 'rt'
+
 const app = express()
-app.use(cors())
-app.use(express.json())
+app.set('trust proxy', 1) // behind Render's proxy: use the real client IP for rate limiting
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'"],
+      styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+      fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+      imgSrc: ["'self'", 'data:'],
+      connectSrc: ["'self'"],
+      objectSrc: ["'none'"],
+      frameAncestors: ["'none'"],
+    },
+  },
+}))
+// Same-origin by default (the server also serves the frontend). Set CORS_ORIGIN=https://a.com,https://b.com to allow others.
+const origins = (process.env.CORS_ORIGIN ?? '').split(',').map((o) => o.trim()).filter(Boolean)
+if (origins.length) app.use(cors({ origin: origins, credentials: true }))
+app.use(express.json({ limit: '100kb' }))
+
+const limiter = (windowMs: number, max: number, msg: string) =>
+  rateLimit({ windowMs, limit: max, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: msg } })
+const loginLimit = rateLimit({ windowMs: 15 * 60_000, limit: 10, skipSuccessfulRequests: true, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'ลองเข้าสู่ระบบผิดบ่อยเกินไป กรุณารอ 15 นาทีแล้วลองใหม่' } })
+const signupLimit = limiter(60 * 60_000, 10, 'สมัครสมาชิกบ่อยเกินไป กรุณาลองใหม่ภายหลัง')
+const refreshLimit = limiter(15 * 60_000, 60, 'คำขอบ่อยเกินไป')
 
 type AuthedRequest = Request & { userId: string }
 const wrap = (fn: (req: AuthedRequest, res: Response) => Promise<unknown>) =>
@@ -41,26 +72,82 @@ function auth(req: Request, res: Response, next: NextFunction) {
   }
 }
 
-const sign = (u: { id: string; email: string; role?: string | null }) => ({
-  token: jwt.sign({ userId: u.id, email: u.email }, JWT_SECRET!, { expiresIn: '30d' }),
-  user: { id: u.id, email: u.email, role: u.role ?? 'user' },
-})
+const publicSession = (u: { id: string; email: string; name?: string | null; role?: string | null }) =>
+  ({ id: u.id, email: u.email, name: u.name ?? '', role: u.role ?? 'user' })
 
-app.post('/api/auth/signup', wrap(async (req, res) => {
+const accessToken = (u: { id: string; email: string }) => jwt.sign({ userId: u.id, email: u.email }, JWT_SECRET!, { expiresIn: ACCESS_TTL })
+const sha256 = (v: string) => crypto.createHash('sha256').update(v).digest('hex')
+
+function readCookie(req: Request, name: string) {
+  const m = (req.headers.cookie ?? '').split(';').map((c) => c.trim()).find((c) => c.startsWith(name + '='))
+  return m ? decodeURIComponent(m.slice(name.length + 1)) : undefined
+}
+const cookieOpts = { httpOnly: true, sameSite: 'lax' as const, secure: PROD, path: '/api/auth' }
+
+/** Creates a refresh token (stored only as a hash), sets it as an httpOnly cookie. */
+async function issueRefresh(res: Response, userId: string) {
+  const raw = crypto.randomBytes(48).toString('base64url')
+  const expiresAt = new Date(Date.now() + REFRESH_DAYS * 86_400_000)
+  await RefreshToken.create({ user_id: userId, tokenHash: sha256(raw), expiresAt })
+  res.cookie(RT_COOKIE, raw, { ...cookieOpts, maxAge: REFRESH_DAYS * 86_400_000 })
+}
+const revokeAll = (userId: string) => RefreshToken.deleteMany({ user_id: userId })
+
+async function sign(res: Response, u: { id: string; email: string; name?: string | null; role?: string | null }) {
+  await issueRefresh(res, u.id)
+  return { token: accessToken(u), user: publicSession(u) }
+}
+
+const strongPassword = (p: unknown): p is string => typeof p === 'string' && p.length >= 8 && /[A-Za-z\u0E00-\u0E7F]/.test(p) && /\d/.test(p)
+const WEAK = 'รหัสผ่านต้องมีอย่างน้อย 8 ตัว และมีทั้งตัวอักษรและตัวเลข'
+const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', 10) // so unknown users cost the same time as wrong passwords
+
+app.post('/api/auth/signup', signupLimit, wrap(async (req, res) => {
   const { email, password } = req.body ?? {}
   if (typeof email !== 'string' || !email.includes('@')) return res.status(400).json({ error: 'อีเมลไม่ถูกต้อง' })
-  if (typeof password !== 'string' || password.length < 6) return res.status(400).json({ error: 'รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร' })
+  if (!strongPassword(password)) return res.status(400).json({ error: WEAK })
   if (await User.exists({ email: email.toLowerCase().trim() })) return res.status(409).json({ error: 'อีเมลนี้ถูกใช้แล้ว' })
   const u = await User.create({ email, passwordHash: await bcrypt.hash(password, 10) })
-  res.status(201).json(sign(u))
+  res.status(201).json(await sign(res, u))
 }))
 
-app.post('/api/auth/login', wrap(async (req, res) => {
+app.post('/api/auth/login', loginLimit, wrap(async (req, res) => {
   const { email, password } = req.body ?? {}
   const u = typeof email === 'string' ? await User.findOne({ email: email.toLowerCase().trim() }) : null
-  if (!u || typeof password !== 'string' || !(await bcrypt.compare(password, u.passwordHash)))
-    return res.status(401).json({ error: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง' })
-  res.json(sign(u))
+  const ok = await bcrypt.compare(typeof password === 'string' ? password : '', u?.passwordHash ?? DUMMY_HASH)
+  if (!u || !ok) return res.status(401).json({ error: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง' })
+  res.json(await sign(res, u))
+}))
+
+// Exchange the refresh cookie for a new access token; the refresh token is rotated on every use.
+app.post('/api/auth/refresh', refreshLimit, wrap(async (req, res) => {
+  const raw = readCookie(req, RT_COOKIE)
+  const clear = () => res.clearCookie(RT_COOKIE, cookieOpts)
+  if (!raw) return void res.status(401).json({ error: 'ไม่ได้เข้าสู่ระบบ' })
+  const row = await RefreshToken.findOne({ tokenHash: sha256(raw) })
+  if (!row || row.expiresAt < new Date()) { clear(); return void res.status(401).json({ error: 'เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่' }) }
+  if (row.usedAt && Date.now() - row.usedAt.getTime() < 10_000) {
+    // two requests raced on the same token (e.g. two tabs): the winner already rotated the cookie, just hand out an access token
+    const u = await User.findById(row.user_id)
+    if (u) return void res.json({ token: accessToken(u), user: publicSession(u) })
+  }
+  if (row.usedAt) {
+    // A rotated token was presented again (likely stolen): kill every session of this user.
+    await revokeAll(String(row.user_id)); clear()
+    return void res.status(401).json({ error: 'พบการใช้เซสชันซ้ำ กรุณาเข้าสู่ระบบใหม่' })
+  }
+  const u = await User.findById(row.user_id)
+  if (!u) { clear(); return void res.status(401).json({ error: 'ไม่พบผู้ใช้' }) }
+  row.usedAt = new Date()
+  await row.save()
+  res.json(await sign(res, u))
+}))
+
+app.post('/api/auth/logout', wrap(async (req, res) => {
+  const raw = readCookie(req, RT_COOKIE)
+  if (raw) await RefreshToken.deleteOne({ tokenHash: sha256(raw) })
+  res.clearCookie(RT_COOKIE, cookieOpts)
+  res.json({ ok: true })
 }))
 
 async function adminOnly(req: Request, res: Response, next: NextFunction) {
@@ -72,7 +159,7 @@ async function adminOnly(req: Request, res: Response, next: NextFunction) {
 }
 
 const publicUser = (u: { id: string; email: string; role?: string | null; createdAt?: Date }) =>
-  ({ id: u.id, email: u.email, role: u.role ?? 'user', createdAt: u.createdAt })
+  ({ id: u.id, email: u.email, name: (u as { name?: string | null }).name ?? '', role: u.role ?? 'user', createdAt: u.createdAt })
 
 app.get('/api/admin/users', auth, adminOnly, wrap(async (_req, res) => {
   const users = await User.find().sort({ createdAt: 1 })
@@ -84,7 +171,7 @@ app.get('/api/admin/users', auth, adminOnly, wrap(async (_req, res) => {
 app.post('/api/admin/users', auth, adminOnly, wrap(async (req, res) => {
   const { email, password, role } = req.body ?? {}
   if (typeof email !== 'string' || email.trim().length < 3) return res.status(400).json({ error: 'ชื่อผู้ใช้/อีเมลไม่ถูกต้อง' })
-  if (typeof password !== 'string' || password.length < 6) return res.status(400).json({ error: 'รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร' })
+  if (!strongPassword(password)) return res.status(400).json({ error: WEAK })
   if (await User.exists({ email: email.toLowerCase().trim() })) return res.status(409).json({ error: 'ชื่อนี้ถูกใช้แล้ว' })
   const u = await User.create({ email, passwordHash: await bcrypt.hash(password, 10), role: role === 'admin' ? 'admin' : 'user' })
   res.status(201).json({ ...publicUser(u), cards: 0 })
@@ -101,8 +188,9 @@ app.patch('/api/admin/users/:id', auth, adminOnly, wrap(async (req, res) => {
     u.role = role
   }
   if (password !== undefined) {
-    if (typeof password !== 'string' || password.length < 6) return res.status(400).json({ error: 'รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร' })
+    if (!strongPassword(password)) return res.status(400).json({ error: WEAK })
     u.passwordHash = await bcrypt.hash(password, 10)
+    await revokeAll(u.id)
   }
   await u.save()
   res.json(publicUser(u))
@@ -112,7 +200,7 @@ app.delete('/api/admin/users/:id', auth, adminOnly, wrap(async (req, res) => {
   const id = String(req.params.id)
   if (id === req.userId) return res.status(400).json({ error: 'ลบตัวเองไม่ได้' })
   if (!mongoose.isValidObjectId(id)) return res.status(404).json({ error: 'ไม่พบผู้ใช้' })
-  await Promise.all([User.deleteOne({ _id: id }), UserCard.deleteMany({ user_id: id }), ReviewLog.deleteMany({ user_id: id }), Progress.deleteMany({ user_id: id })])
+  await Promise.all([User.deleteOne({ _id: id }), UserCard.deleteMany({ user_id: id }), ReviewLog.deleteMany({ user_id: id }), Progress.deleteMany({ user_id: id }), revokeAll(id)])
   res.json({ ok: true })
 }))
 
@@ -259,6 +347,50 @@ app.post('/api/me/activity', auth, wrap(async (req, res) => {
   res.json(await award(req.userId, { type, score, total, game, lessonId }))
 }))
 
+app.get('/api/me/profile', auth, wrap(async (req, res) => {
+  const u = await User.findById(req.userId)
+  if (!u) return res.status(404).json({ error: 'ไม่พบผู้ใช้' })
+  const p = await getProgress(req.userId)
+  // Users active before activeDays existed: fall back to distinct review days
+  let activeDays = p.activeDays ?? 0
+  if (!activeDays) {
+    const days = await ReviewLog.aggregate([{ $match: { user_id: u._id } }, { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$reviewed_at', timezone: 'Asia/Bangkok' } } } }])
+    activeDays = days.length
+  }
+  res.json({ id: u.id, email: u.email, name: u.name ?? '', role: u.role ?? 'user', createdAt: u.createdAt, activeDays })
+}))
+
+app.patch('/api/me/profile', auth, wrap(async (req, res) => {
+  const u = await User.findById(req.userId)
+  if (!u) return res.status(404).json({ error: 'ไม่พบผู้ใช้' })
+  const { name, email } = req.body ?? {}
+  if (name !== undefined) {
+    if (typeof name !== 'string' || name.trim().length > 40) return res.status(400).json({ error: 'ชื่อต้องไม่เกิน 40 ตัวอักษร' })
+    u.name = name.trim()
+  }
+  if (email !== undefined) {
+    const e = typeof email === 'string' ? email.toLowerCase().trim() : ''
+    if (e.length < 3) return res.status(400).json({ error: 'ชื่อผู้ใช้/อีเมลต้องมีอย่างน้อย 3 ตัวอักษร' })
+    if (e !== u.email && (await User.exists({ email: e }))) return res.status(409).json({ error: 'ชื่อผู้ใช้/อีเมลนี้ถูกใช้แล้ว' })
+    u.email = e
+  }
+  await u.save()
+  res.json({ token: accessToken(u), user: publicSession(u) })
+}))
+
+app.post('/api/me/password', auth, wrap(async (req, res) => {
+  const { current, next } = req.body ?? {}
+  const u = await User.findById(req.userId)
+  if (!u) return res.status(404).json({ error: 'ไม่พบผู้ใช้' })
+  if (typeof current !== 'string' || !(await bcrypt.compare(current, u.passwordHash))) return res.status(400).json({ error: 'รหัสผ่านปัจจุบันไม่ถูกต้อง' })
+  if (!strongPassword(next)) return res.status(400).json({ error: WEAK })
+  u.passwordHash = await bcrypt.hash(next, 10)
+  await u.save()
+  // sign out every other device, keep this one logged in with a fresh session
+  await revokeAll(u.id)
+  res.json(await sign(res, u))
+}))
+
 app.patch('/api/me/goal', auth, wrap(async (req, res) => {
   const goal = Number(req.body?.dailyGoal)
   if (!Number.isInteger(goal) || goal < 5 || goal > 200) return res.status(400).json({ error: 'เป้าหมายต้องอยู่ระหว่าง 5-200 การ์ด' })
@@ -321,7 +453,7 @@ app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
 
 await mongoose.connect(MONGODB_URI, { dbName: MONGODB_DB })
 console.log(`MongoDB connected (db: ${MONGODB_DB})`)
-await Promise.all([User.init(), UserCard.init(), ReviewLog.init()])
+await Promise.all([User.init(), UserCard.init(), ReviewLog.init(), RefreshToken.init()])
 await seedContent()
 await ensureAdmin()
 app.listen(Number(PORT), () => console.log(`API on http://localhost:${PORT}`))

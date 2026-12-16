@@ -10,7 +10,8 @@ import { useMascot } from '../../components/MascotDock'
 import { Button } from '../../components/ui'
 import SpeakButton from '../../components/SpeakButton'
 import Loading from '../../components/Loading'
-import { GameFrame, LevelPicker, ResultModal, reportGame, LEVELS } from './shared'
+import { Check, ChevronRight, Info } from 'lucide-react'
+import { GameFrame, LevelPicker, Pill, ProgressBar, ResultModal, reportGame, LEVELS } from './shared'
 
 const ROUNDS = 6
 type Chip = { id: number; text: string }
@@ -61,7 +62,7 @@ export default function SentenceBuilder() {
   }
 
   return (
-    <GameFrame title="เรียงประโยค 排句子" hint="แตะคำเพื่อฟังเสียงและเรียงเป็นประโยคให้ถูกต้องตามความหมายภาษาไทย">
+    <GameFrame title="เรียงประโยค" zh="排句子" hint="แตะคำเพื่อฟังเสียงและเรียงเป็นประโยคให้ถูกต้องตามความหมายภาษาไทย">
       {!lessonId && <LevelPicker level={level} onChange={(l) => setParams({ level: l }, { replace: true })} />}
       {lessonId && lesson && <p className="text-sm text-ink/60">บทเรียน: {lesson.title_zh} · {lesson.title_th}</p>}
       {(isLoading || !summaries) && <Loading />}
@@ -69,21 +70,24 @@ export default function SentenceBuilder() {
 
       {line && !finished && (
         <>
-          <div className="text-sm text-ink/60">ข้อ {i + 1} / {lines.length} · คะแนน {score}</div>
+          <div className="space-y-3">
+            <div className="flex items-center justify-between"><Pill>ข้อ {i + 1} / {lines.length}</Pill><Pill icon={Check} tone="gold">คะแนน {score}</Pill></div>
+            <ProgressBar value={i} max={lines.length} />
+          </div>
           <div className="card-frame p-6 text-center">
             <div className="flex items-center justify-center gap-3">
-              <p className="text-xl font-semibold">{line.th}</p>
+              <p className="font-hanzi text-xl font-bold sm:text-2xl">{line.th}</p>
               <SpeakButton text={line.zh} size="lg" />
             </div>
-            <p className="mt-1 text-xs text-ink/50">ฟังประโยคแล้วเรียงคำตามที่ได้ยิน · กด 🔊 เพื่อฟังซ้ำ</p>
-            {state === 'right' && <p className="mt-2 text-sm text-vermilion">{line.pinyin}</p>}
+            <p className="mt-2 text-xs text-ink/50">ฟังประโยคแล้วเรียงคำตามที่ได้ยิน · กดปุ่มลำโพงเพื่อฟังซ้ำ</p>
+            {state === 'right' && <p className="mt-2 text-sm font-medium text-emerald-700">{line.pinyin}</p>}
           </div>
 
-          <div className={`flex min-h-16 flex-wrap items-center gap-2 rounded-xl border-2 border-dashed p-3 ${state === 'right' ? 'animate-bounce-in border-emerald-700 bg-emerald-50' : state === 'wrong' ? 'animate-shake border-vermilion bg-vermilion/5' : 'border-gold'}`}>
+          <div className={`flex min-h-20 flex-wrap items-center gap-2 rounded-2xl border-2 border-dashed p-3 ${state === 'right' ? 'animate-bounce-in border-emerald-500 bg-emerald-50' : state === 'wrong' ? 'animate-shake border-rose-500 bg-rose-50' : 'border-gold bg-white/60'}`}>
             {answer.length === 0 && <span className="text-sm text-ink/40">แตะคำด้านล่างเพื่อวางที่นี่</span>}
             {answer.map((c) => (
               <button key={c.id} disabled={state === 'right'} onClick={() => { speak(c.text); setAnswer(answer.filter((x) => x.id !== c.id)); setState('play') }}
-                className="flex animate-bounce-in flex-col items-center rounded-lg border border-vermilion bg-white px-3 py-1.5 shadow-sm">
+                className="flex animate-bounce-in flex-col items-center rounded-xl bg-white px-3.5 py-2 shadow-md ring-2 ring-vermilion/60 transition hover:-translate-y-0.5">
                 <span className="text-xs text-vermilion">{py(c.text)}</span>
                 <span className="font-hanzi text-xl font-bold">{c.text}</span>
               </button>
@@ -93,17 +97,17 @@ export default function SentenceBuilder() {
           <div className="flex flex-wrap gap-2">
             {bank.map((c) => (
               <button key={c.id} disabled={used.has(c.id) || state === 'right'} onClick={() => { speak(c.text); setAnswer([...answer, c]); setState('play') }}
-                className="flex flex-col items-center rounded-lg border border-gold bg-white px-3 py-1.5 shadow-sm transition hover:border-vermilion disabled:opacity-30">
+                className="flex flex-col items-center rounded-xl bg-white px-3.5 py-2 shadow-sm ring-2 ring-gold-light transition hover:-translate-y-0.5 hover:shadow-md hover:ring-vermilion disabled:translate-y-0 disabled:opacity-30 disabled:shadow-none">
                 <span className="text-xs text-vermilion">{py(c.text)}</span>
                 <span className="font-hanzi text-xl font-bold">{c.text}</span>
               </button>
             ))}
           </div>
 
-          {state === 'wrong' && <p className="text-sm text-vermilion">ยังไม่ถูก ลองสลับลำดับดูอีกครั้ง</p>}
+          {state === 'wrong' && <p className="flex items-center gap-1.5 text-sm font-medium text-rose-600"><Info size={16} />ยังไม่ถูก ลองสลับลำดับดูอีกครั้ง</p>}
           <div className="flex justify-end gap-2">
             {state === 'wrong' && <Button variant="ghost" onClick={() => { setAnswer([]); setState('play') }}>ล้าง</Button>}
-            {state === 'right' ? <Button onClick={() => setI((n) => n + 1)}>ข้อต่อไป →</Button>
+            {state === 'right' ? <Button className="inline-flex items-center gap-1" onClick={() => setI((n) => n + 1)}>ข้อต่อไป <ChevronRight size={18} /></Button>
               : <Button disabled={answer.length !== line.tokens.length} onClick={check}>ตรวจคำตอบ</Button>}
           </div>
         </>

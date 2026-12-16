@@ -26,9 +26,9 @@ export function RewardProvider({ children }: { children: ReactNode }) {
     qc.invalidateQueries({ queryKey: ['dashboard'] })
     qc.invalidateQueries({ queryKey: ['dueCount'] })
     if (r.xpGained > 0) toast(`+${r.xpGained} XP`)
-    if (r.leveledUp) { toast(`🎉 เลเวลอัป! ตอนนี้เลเวล ${r.level}`); setBurst((n) => n + 1); mascot(`เลเวลอัปแล้ว! ตอนนี้เลเวล ${r.level} เก่งมากเลย!`, 'cheer', 5000) }
-    for (const k of r.unlocked) { toast(`🏅 ปลดล็อกตรา: ${TITLES[k] ?? k}`); setBurst((n) => n + 1); if (!r.leveledUp) mascot(`ได้ตราใหม่: ${TITLES[k] ?? k} 🏅`, 'cheer', 5000) }
-    if (r.streakIncreased && r.streak > 1) { toast(`🔥 เรียนต่อเนื่อง ${r.streak} วัน`); if (!r.leveledUp && r.unlocked.length === 0) mascot(`เรียนต่อเนื่อง ${r.streak} วันแล้ว สุดยอด!`, 'happy') }
+    if (r.leveledUp) { toast(`เลเวลอัป! ตอนนี้เลเวล ${r.level}`); setBurst((n) => n + 1); mascot(`เลเวลอัปแล้ว! ตอนนี้เลเวล ${r.level} เก่งมากเลย!`, 'cheer', 5000) }
+    for (const k of r.unlocked) { toast(`ปลดล็อกตรา: ${TITLES[k] ?? k}`); setBurst((n) => n + 1); if (!r.leveledUp) mascot(`ได้ตราใหม่: ${TITLES[k] ?? k} 🏅`, 'cheer', 5000) }
+    if (r.streakIncreased && r.streak > 1) { toast(`เรียนต่อเนื่อง ${r.streak} วัน`); if (!r.leveledUp && r.unlocked.length === 0) mascot(`เรียนต่อเนื่อง ${r.streak} วันแล้ว สุดยอด!`, 'happy') }
   }, [qc, toast, mascot])
 
   return (

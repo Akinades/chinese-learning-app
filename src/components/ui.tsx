@@ -1,17 +1,17 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
 
 const variants = {
-  primary: 'bg-vermilion text-white hover:bg-vermilion-dark shadow',
-  ghost: 'border border-vermilion/50 text-vermilion hover:bg-vermilion/10',
+  primary: 'bg-gradient-to-r from-vermilion to-[#d6402f] text-white shadow-md shadow-vermilion/25 hover:brightness-110',
+  ghost: 'border border-ink/15 bg-white text-ink/80 hover:border-vermilion/40 hover:bg-vermilion/5 hover:text-vermilion',
   danger: 'bg-ink text-white hover:bg-black',
-  gold: 'bg-gold text-ink hover:brightness-95 shadow',
+  gold: 'bg-gradient-to-r from-gold to-[#e0b93a] text-ink shadow-md shadow-gold/30 hover:brightness-105',
 }
 
 export function Button({ variant = 'primary', className = '', shimmer, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: keyof typeof variants; shimmer?: boolean }) {
   return (
     <button
       {...p}
-      className={`rounded-lg px-4 py-2 font-semibold transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 ${variants[variant]} ${shimmer ? 'shimmer' : ''} ${className}`}
+      className={`rounded-xl px-5 py-2.5 font-semibold transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 ${variants[variant]} ${shimmer ? 'shimmer' : ''} ${className}`}
     />
   )
 }
@@ -19,7 +19,7 @@ export function Button({ variant = 'primary', className = '', shimmer, ...p }: B
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="block space-y-1">
-      <span className="text-sm font-semibold text-ink/70">{label}</span>
+      <span className="mb-1 block text-sm font-semibold text-ink/70">{label}</span>
       {children}
     </label>
   )

@@ -8,6 +8,9 @@ import { Button, Field, Input, Select } from '../../components/ui'
 import { useToast } from '../../components/Toast'
 import { useConfirm } from '../../components/Confirm'
 import { KebabMenu, MenuItem } from '../../components/Menu'
+import PageHeader from '../../components/PageHeader'
+import Mascot from '../../components/Mascot'
+import { KeyRound, Plus, Shield, Trash2, User, Users } from 'lucide-react'
 
 type Role = 'user' | 'admin'
 type AdminUser = { id: string; email: string; role: Role; createdAt: string; cards: number }
@@ -66,47 +69,83 @@ export default function UsersPage() {
     if (ok) remove.mutate(u.id)
   }
 
+  const menu = (u: AdminUser) => (
+    <KebabMenu label={`จัดการ ${u.email}`}>
+      <MenuItem onClick={() => openPw(u)}><span className="flex items-center gap-2"><KeyRound size={16} /> เปลี่ยนรหัสผ่าน</span></MenuItem>
+      {u.id !== me && <MenuItem onClick={() => onDelete(u)} danger><span className="flex items-center gap-2"><Trash2 size={16} /> ลบผู้ใช้</span></MenuItem>}
+    </KebabMenu>
+  )
+
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="font-hanzi text-3xl font-bold">จัดการผู้ใช้ <span className="text-gold">用户</span></h1>
-        <Button onClick={openCreate}>＋ เพิ่มผู้ใช้</Button>
-      </div>
+      <PageHeader
+        icon={Users}
+        title="จัดการผู้ใช้"
+        zh="用户"
+        subtitle={data ? `ผู้ใช้ทั้งหมด ${data.length} คน` : undefined}
+        action={
+          <button type="button" onClick={openCreate} className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 font-semibold text-vermilion shadow-md transition hover:-translate-y-0.5 hover:shadow-lg">
+            <Plus size={18} /> เพิ่มผู้ใช้
+          </button>
+        }
+      />
 
-      <div className="card-frame overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-gold-light bg-paper-dark/60 text-ink/60">
-            <tr><th className="p-3">ผู้ใช้</th><th className="p-3">สิทธิ์</th><th className="p-3">การ์ด</th><th className="p-3">สมัครเมื่อ</th><th className="p-3" /></tr>
-          </thead>
-          <tbody>
-            {isLoading && <tr><td className="p-3" colSpan={5}>กำลังโหลด...</td></tr>}
-            {data?.map((u) => (
-              <tr key={u.id} className="border-b border-paper-dark last:border-0">
-                <td className="p-3 font-medium">{u.email}{u.id === me && <span className="ml-2 text-xs text-ink/40">(คุณ)</span>}</td>
-                <td className="p-3">
-                  <Select
-                    value={u.role}
-                    disabled={u.id === me}
-                    onChange={(e) => patch.mutate({ id: u.id, body: { role: e.target.value as Role }, msg: 'เปลี่ยนสิทธิ์แล้ว' })}
-                    className="!w-auto !py-1"
-                  >
-                    <option value="user">ผู้ใช้</option>
-                    <option value="admin">ผู้ดูแล</option>
-                  </Select>
-                </td>
-                <td className="p-3">{u.cards}</td>
-                <td className="p-3">{new Date(u.createdAt).toLocaleDateString('th-TH')}</td>
-                <td className="p-3 text-right">
-                  <KebabMenu label={`จัดการ ${u.email}`}>
-                    <MenuItem onClick={() => openPw(u)}>🔑 เปลี่ยนรหัสผ่าน</MenuItem>
-                    {u.id !== me && <MenuItem onClick={() => onDelete(u)} danger>🗑 ลบผู้ใช้</MenuItem>}
-                  </KebabMenu>
-                </td>
-              </tr>
+      {isLoading && <p className="text-ink/60">กำลังโหลด...</p>}
+      {data?.length === 0 && (
+        <div className="card-frame flex flex-col items-center p-10 text-center text-ink/60"><Mascot mood="sleep" size={110} />ยังไม่มีผู้ใช้</div>
+      )}
+
+      {data && data.length > 0 && (
+        <>
+          <div className="card-frame hidden overflow-hidden md:block">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-paper-dark/50 text-xs uppercase tracking-wide text-ink/50">
+                <tr><th className="px-5 py-3 font-semibold">ผู้ใช้</th><th className="px-3 py-3 font-semibold">สิทธิ์</th><th className="px-3 py-3 font-semibold">การ์ด</th><th className="px-3 py-3 font-semibold">สมัครเมื่อ</th><th className="px-3 py-3" /></tr>
+              </thead>
+              <tbody>
+                {data.map((u) => (
+                  <tr key={u.id} className="border-t border-paper-dark transition hover:bg-vermilion/[0.03]">
+                    <td className="px-5 py-3">
+                      <div className="flex items-center gap-3">
+                        <Avatar email={u.email} admin={u.role === 'admin'} />
+                        <span className="font-medium">{u.email}{u.id === me && <span className="ml-2 text-xs text-ink/40">(คุณ)</span>}</span>
+                      </div>
+                    </td>
+                    <td className="px-3 py-3">
+                      <div className="flex items-center gap-2">
+                        <RoleBadge role={u.role} />
+                        <RoleSelect u={u} me={me} onChange={(r) => patch.mutate({ id: u.id, body: { role: r }, msg: 'เปลี่ยนสิทธิ์แล้ว' })} />
+                      </div>
+                    </td>
+                    <td className="px-3 py-3 font-hanzi font-semibold">{u.cards}</td>
+                    <td className="px-3 py-3 text-ink/70">{new Date(u.createdAt).toLocaleDateString('th-TH')}</td>
+                    <td className="px-3 py-3 text-right">{menu(u)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="space-y-3 md:hidden">
+            {data.map((u) => (
+              <div key={u.id} className="card-frame p-4">
+                <div className="flex items-center gap-3">
+                  <Avatar email={u.email} admin={u.role === 'admin'} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium">{u.email}{u.id === me && <span className="ml-2 text-xs text-ink/40">(คุณ)</span>}</p>
+                    <p className="text-xs text-ink/50">สมัครเมื่อ {new Date(u.createdAt).toLocaleDateString('th-TH')} · {u.cards} การ์ด</p>
+                  </div>
+                  {menu(u)}
+                </div>
+                <div className="mt-3 flex items-center gap-2">
+                  <RoleBadge role={u.role} />
+                  <RoleSelect u={u} me={me} onChange={(r) => patch.mutate({ id: u.id, body: { role: r }, msg: 'เปลี่ยนสิทธิ์แล้ว' })} />
+                </div>
+              </div>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </div>
+        </>
+      )}
 
       <Modal
         open={createOpen}
@@ -119,7 +158,7 @@ export default function UsersPage() {
       >
         <form id="create-user" onSubmit={onCreate} className="space-y-3">
           <Field label="ชื่อผู้ใช้ / อีเมล *"><Input required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
-          <Field label="รหัสผ่าน *"><Input required minLength={6} type="password" placeholder="อย่างน้อย 6 ตัวอักษร" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
+          <Field label="รหัสผ่าน *"><Input required minLength={8} type="password" placeholder="8 ตัวขึ้นไป มีตัวอักษรและตัวเลข" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
           <Field label="สิทธิ์">
             <Select value={role} onChange={(e) => setRole(e.target.value as Role)}>
               <option value="user">ผู้ใช้</option>
@@ -139,9 +178,32 @@ export default function UsersPage() {
         </>}
       >
         <form id="pw-form" onSubmit={onPw}>
-          <Field label="รหัสผ่านใหม่ *"><Input required minLength={6} type="password" placeholder="อย่างน้อย 6 ตัวอักษร" value={newPw} onChange={(e) => setNewPw(e.target.value)} /></Field>
+          <Field label="รหัสผ่านใหม่ *"><Input required minLength={8} type="password" placeholder="8 ตัวขึ้นไป มีตัวอักษรและตัวเลข" value={newPw} onChange={(e) => setNewPw(e.target.value)} /></Field>
         </form>
       </Modal>
     </div>
+  )
+}
+
+function Avatar({ email, admin }: { email: string; admin: boolean }) {
+  return (
+    <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-hanzi text-sm font-bold uppercase ${admin ? 'bg-gradient-to-br from-[#c4262f] to-[#7d1620] text-white' : 'bg-paper-dark text-ink/70'}`}>
+      {email.slice(0, 2)}
+    </span>
+  )
+}
+
+function RoleBadge({ role }: { role: Role }) {
+  return role === 'admin'
+    ? <span className="inline-flex items-center gap-1 rounded-full bg-vermilion/10 px-2.5 py-1 text-xs font-semibold text-vermilion"><Shield size={12} /> ผู้ดูแล</span>
+    : <span className="inline-flex items-center gap-1 rounded-full bg-ink/5 px-2.5 py-1 text-xs font-semibold text-ink/60"><User size={12} /> ผู้ใช้</span>
+}
+
+function RoleSelect({ u, me, onChange }: { u: AdminUser; me?: string; onChange: (r: Role) => void }) {
+  return (
+    <Select value={u.role} disabled={u.id === me} onChange={(e) => onChange(e.target.value as Role)} className="!w-auto !py-1 text-sm">
+      <option value="user">ผู้ใช้</option>
+      <option value="admin">ผู้ดูแล</option>
+    </Select>
   )
 }

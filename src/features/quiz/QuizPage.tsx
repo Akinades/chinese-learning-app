@@ -11,6 +11,8 @@ import Mascot from '../../components/Mascot'
 import { useMascot } from '../../components/MascotDock'
 import { shuffle } from '../../lib/util'
 import Loading from '../../components/Loading'
+import { Check, ChevronRight, Trophy, X } from 'lucide-react'
+import { Pill, TopBar, tileState } from '../games/shared'
 
 const QUESTIONS = 10
 
@@ -52,13 +54,13 @@ export default function QuizPage() {
 
   if (index >= questions.length) {
     return (
-      <div className="card-frame mx-auto max-w-md space-y-3 p-10 text-center">
+      <div className="card-frame mx-auto max-w-md space-y-3 p-8 text-center sm:p-10">
         <Mascot mood={score / questions.length >= 0.7 ? 'cheer' : 'happy'} size={140} className="mx-auto" />
-        <p className="font-hanzi text-3xl font-bold">{score} / {questions.length}</p>
-        <p className="text-ink/60">{score / questions.length >= 0.7 ? 'ยอดเยี่ยม!' : 'สู้ต่อไป ลองทบทวนอีกครั้ง'}</p>
+        <p className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-br from-gold-light to-gold/60 px-6 py-2 font-hanzi text-4xl font-black text-vermilion-dark shadow-sm"><Trophy size={30} />{score} / {questions.length}</p>
+        <p className="text-lg text-ink/70">{score / questions.length >= 0.7 ? 'ยอดเยี่ยม!' : 'สู้ต่อไป ลองทบทวนอีกครั้ง'}</p>
         <div className="flex items-center justify-center gap-4 pt-2">
           <Button onClick={() => { setRound((r) => r + 1); setIndex(0); setScore(0); setPicked(null) }}>ทำอีกครั้ง</Button>
-          <Link to="/decks" className="text-vermilion underline">กลับ</Link>
+          <Link to="/decks" className="rounded-full px-3 py-1.5 font-semibold text-vermilion hover:bg-vermilion/10">กลับ</Link>
         </div>
       </div>
     )
@@ -76,35 +78,28 @@ export default function QuizPage() {
 
   return (
     <div className="mx-auto max-w-xl space-y-5">
-      <div>
-        <div className="mb-1 flex justify-between text-sm text-ink/60"><span>ข้อ {index + 1} / {questions.length}</span><span>คะแนน {score}</span></div>
-        <div className="h-2 overflow-hidden rounded-full bg-paper-dark">
-          <div className="h-full bg-vermilion transition-all" style={{ width: `${(index / questions.length) * 100}%` }} />
-        </div>
-      </div>
+      <TopBar back="/decks" backLabel="ชุดคำศัพท์" value={index} max={questions.length} label={`ข้อ ${index + 1} / ${questions.length}`} pills={<Pill icon={Check} tone="gold">คะแนน {score}</Pill>} />
       <div className="card-frame p-8 text-center">
-        <p className="font-hanzi text-8xl font-black">{q.word.hanzi}</p>
+        <p className="font-hanzi text-7xl font-black sm:text-8xl">{q.word.hanzi}</p>
         <SpeakButton text={q.word.hanzi} className="mt-2" />
-        <p className="mt-2 text-ink/60">เลือกความหมายที่ถูกต้อง</p>
+        <p className="mt-3 text-ink/60">เลือกความหมายที่ถูกต้อง</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         {q.options.map((o) => {
           const correct = o.id === q.word.id
-          const state = !answered
-            ? 'border-paper-dark bg-white hover:border-vermilion hover:bg-vermilion/5'
-            : correct ? 'animate-bounce-in border-emerald-700 bg-emerald-50'
-            : o.id === picked ? 'animate-shake border-vermilion bg-vermilion/10' : 'border-paper-dark bg-white opacity-50'
+          const state = tileState(answered, correct, o.id === picked)
           return (
-            <button key={o.id} onClick={() => choose(o.id)} className={`rounded-lg border-2 p-3 text-left shadow-sm transition ${state}`}>
-              {o.meaning_th}
+            <button key={o.id} onClick={() => choose(o.id)} className={`flex min-h-16 items-center justify-between gap-3 rounded-2xl p-4 text-left text-base font-medium shadow-sm transition ${state}`}>
+              <span>{o.meaning_th}</span>
+              {answered && (correct || o.id === picked) && <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white ${correct ? 'bg-emerald-500' : 'bg-rose-500'}`}>{correct ? <Check size={16} strokeWidth={3} /> : <X size={16} strokeWidth={3} />}</span>}
             </button>
           )
         })}
       </div>
       {answered && (
         <div className="flex items-center gap-3">
-          <p className="text-lg text-vermilion">{q.word.pinyin}</p>
-          <Button className="ml-auto" onClick={() => { setIndex((i) => i + 1); setPicked(null) }}>ข้อต่อไป →</Button>
+          <p className="rounded-full bg-vermilion/10 px-4 py-1 text-lg font-medium text-vermilion">{q.word.pinyin}</p>
+          <Button className="ml-auto inline-flex items-center gap-1" onClick={() => { setIndex((i) => i + 1); setPicked(null) }}>ข้อต่อไป <ChevronRight size={18} /></Button>
         </div>
       )}
     </div>

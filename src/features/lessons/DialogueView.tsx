@@ -1,3 +1,4 @@
+import { Play, Square, Turtle } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { Lesson } from '../../lib/api'
 import { speak, speakSequence, stopSpeaking } from '../../lib/speech'
@@ -23,11 +24,11 @@ export default function DialogueView({ lesson }: { lesson: Lesson }) {
   return (
     <div className="space-y-4">
       <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 rounded-xl bg-paper/95 py-2 backdrop-blur">
-        <Button onClick={playAll}>▶ ฟังทั้งบท</Button>
-        <Button variant="ghost" onClick={() => { stopSpeaking(); setCurrent(-1) }}>■ หยุด</Button>
-        <button onClick={() => setSlow(!slow)} className={`${toggle} ${slow ? 'border-vermilion bg-vermilion text-white' : 'border-gold bg-white'}`}>🐢 ช้า</button>
-        <button onClick={() => setShowPinyin(!showPinyin)} className={`${toggle} ${showPinyin ? 'border-gold bg-gold-light/40' : 'border-gold bg-white'}`}>พินอิน</button>
-        <button onClick={() => setShowTh(!showTh)} className={`${toggle} ${showTh ? 'border-gold bg-gold-light/40' : 'border-gold bg-white'}`}>คำแปล</button>
+        <Button onClick={playAll}><Play size={15} fill="currentColor" className="mr-1.5 inline" />ฟังทั้งบท</Button>
+        <Button variant="ghost" onClick={() => { stopSpeaking(); setCurrent(-1) }}><Square size={14} fill="currentColor" className="mr-1.5 inline" />หยุด</Button>
+        <button onClick={() => setSlow(!slow)} className={`${toggle} ${slow ? 'border-vermilion bg-vermilion text-white' : 'border-ink/10 bg-white'}`}><Turtle size={15} className="mr-1 inline" />ช้า</button>
+        <button onClick={() => setShowPinyin(!showPinyin)} className={`${toggle} ${showPinyin ? 'border-vermilion/30 bg-vermilion/10 text-vermilion' : 'border-ink/10 bg-white'}`}>พินอิน</button>
+        <button onClick={() => setShowTh(!showTh)} className={`${toggle} ${showTh ? 'border-vermilion/30 bg-vermilion/10 text-vermilion' : 'border-ink/10 bg-white'}`}>คำแปล</button>
       </div>
       <div className="space-y-3">
         {lesson.lines.map((l, i) => {

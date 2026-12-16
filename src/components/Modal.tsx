@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { X } from 'lucide-react'
 import { createPortal } from 'react-dom'
 
 type Props = { open: boolean; title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean }
@@ -38,14 +39,14 @@ export default function Modal({ open, title, onClose, children, footer, wide }: 
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`card-frame relative max-h-[90vh] w-full animate-pop overflow-y-auto bg-paper outline-none ${wide ? 'max-w-xl' : 'max-w-md'}`}
+        className={`relative max-h-[90vh] w-full animate-pop overflow-y-auto rounded-3xl bg-white shadow-2xl outline-none ring-1 ring-black/5 ${wide ? 'max-w-xl' : 'max-w-md'}`}
       >
-        <div className="flex items-center justify-between rounded-t-xl bg-vermilion px-5 py-3 text-white">
-          <h2 className="font-hanzi text-lg font-bold">{title}</h2>
-          <button onClick={onClose} aria-label="ปิด" className="rounded px-2 text-2xl leading-none hover:bg-white/20">×</button>
+        <div className="flex items-center justify-between gap-3 px-6 pb-2 pt-5">
+          <h2 className="font-hanzi text-xl font-bold tracking-tight">{title}</h2>
+          <button onClick={onClose} aria-label="ปิด" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink/5 text-ink/60 transition hover:bg-vermilion/10 hover:text-vermilion"><X size={18} /></button>
         </div>
-        <div className="p-5">{children}</div>
-        {footer && <div className="flex justify-end gap-2 border-t border-gold-light/60 px-5 py-3">{footer}</div>}
+        <div className="px-6 pb-5 pt-2">{children}</div>
+        {footer && <div className="flex justify-end gap-2 border-t border-ink/5 bg-paper/50 px-6 py-4">{footer}</div>}
       </div>
     </div>,
     document.body,

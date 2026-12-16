@@ -7,8 +7,9 @@ type AuthState = {
   user: AuthUser | null
   signIn: (token: string, user: AuthUser) => void
   signOut: () => void
+  updateUser: (u: AuthUser) => void
 }
-const AuthContext = createContext<AuthState>({ signedIn: false, isAdmin: false, user: null, signIn: () => {}, signOut: () => {} })
+const AuthContext = createContext<AuthState>({ signedIn: false, isAdmin: false, user: null, signIn: () => {}, signOut: () => {}, updateUser: () => {} })
 
 const USER_KEY = 'user'
 const storedUser = (): AuthUser | null => {
@@ -30,7 +31,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     user,
     isAdmin: user?.role === 'admin',
     signIn: (t, u) => { setToken(t); localStorage.setItem(USER_KEY, JSON.stringify(u)); setUser(u); setSignedIn(true) },
-    signOut: () => { setToken(null); localStorage.removeItem(USER_KEY); setUser(null); setSignedIn(false) },
+    updateUser: (u) => { localStorage.setItem(USER_KEY, JSON.stringify(u)); setUser(u) },
+    signOut: () => { void fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {}); setToken(null); localStorage.removeItem(USER_KEY); setUser(null); setSignedIn(false) },
   }
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

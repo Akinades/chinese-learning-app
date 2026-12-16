@@ -1,11 +1,14 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
+import { BookOpen, Check, Languages, ListChecks, Lock, MessagesSquare, Play, Sparkles } from 'lucide-react'
+import PageHeader from '../../components/PageHeader'
 import { api, type LessonSummary } from '../../lib/api'
 import Loading from '../../components/Loading'
 import Mascot from '../../components/Mascot'
 import Modal from '../../components/Modal'
 import { Button } from '../../components/ui'
+import { getStep } from './resume'
 import { useMascot } from '../../components/MascotDock'
 
 const TABS = [
@@ -20,6 +23,10 @@ const TABS = [
 
 const GAP = 124
 const X = (i: number) => 150 + 78 * Math.sin(i * 1.15)
+
+function Row({ icon: Icon, children }: { icon: typeof BookOpen; children: React.ReactNode }) {
+  return <li className="flex items-center gap-3"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-vermilion/10 text-vermilion"><Icon size={16} /></span>{children}</li>
+}
 
 export default function LessonsPage() {
   const nav = useNavigate()
@@ -44,7 +51,7 @@ export default function LessonsPage() {
   function tap(l: LessonSummary) {
     if (l.locked) {
       setShake(l.id); setTimeout(() => setShake(null), 450)
-      mascot('ผ่านบทก่อนหน้าก่อนนะ แล้วบทนี้จะปลดล็อกเอง 🔓', 'think', 3000)
+      mascot('ผ่านบทก่อนหน้าก่อนนะ แล้วบทนี้จะปลดล็อกเอง', 'think', 3000)
       return
     }
     setOpen(l)
@@ -52,20 +59,17 @@ export default function LessonsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-hanzi text-3xl font-bold">เส้นทางเรียน <span className="text-gold">课程</span></h1>
-        <p className="text-ink/60">เรียนทีละบท: คำศัพท์/ประโยค → บทสนทนา → เคล็ดลับ → แบบฝึกหัด ผ่านบทก่อนหน้าเพื่อปลดล็อกบทต่อไป</p>
-      </div>
+      <PageHeader icon={BookOpen} title="เส้นทางเรียน" zh="课程" subtitle="เรียนทีละบท ผ่านบทก่อนหน้าเพื่อปลดล็อกบทถัดไป" />
 
-      <div className="flex flex-wrap gap-2">
+      <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
         {TABS.map((t) => {
           const ls = byLevel.get(t.key) ?? []
           const done = ls.filter((l) => l.done).length
           if (data && ls.length === 0) return null
           return (
             <button key={t.key} onClick={() => setLevel(t.key)}
-              className={`rounded-full border px-4 py-1.5 text-sm font-semibold transition ${active === t.key ? 'border-vermilion bg-vermilion text-white shadow' : 'border-gold bg-white text-ink/70 hover:bg-gold-light/30'}`}>
-              {t.label} <span className="opacity-70">{done}/{ls.length}</span>
+              className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${active === t.key ? 'bg-gradient-to-r from-vermilion to-[#d6402f] text-white shadow-md shadow-vermilion/25' : 'bg-white text-ink/65 ring-1 ring-black/5 hover:text-vermilion'}`}>
+              {t.label} <span className={`ml-1 rounded-full px-1.5 py-0.5 text-[11px] ${active === t.key ? 'bg-white/25' : 'bg-paper-dark'}`}>{done}/{ls.length}</span>
             </button>
           )
         })}
@@ -75,7 +79,7 @@ export default function LessonsPage() {
       {error && <p className="text-vermilion">โหลดไม่สำเร็จ: {(error as Error).message}</p>}
 
       {data && list.length > 0 && (
-        <div key={active} className="relative mx-auto animate-rise" style={{ width: 300, height }}>
+        <div className="card-frame overflow-hidden !px-0 py-2"><div key={active} className="relative mx-auto animate-rise" style={{ width: 300, height }}>
           <svg width="300" height={height} className="absolute inset-0" aria-hidden>
             <path
               d={list.map((_, i) => {
@@ -84,7 +88,7 @@ export default function LessonsPage() {
                 const px = X(i - 1), py = 60 + (i - 1) * GAP
                 return `C ${px} ${py + GAP / 2}, ${x} ${y - GAP / 2}, ${x} ${y}`
               }).join(' ')}
-              fill="none" stroke="#e6d28a" strokeWidth="6" strokeLinecap="round" strokeDasharray="2 14"
+              fill="none" stroke="#e6d28a" strokeWidth="5" strokeLinecap="round" strokeDasharray="1 13"
             />
           </svg>
           {list.map((l, i) => {
@@ -94,20 +98,21 @@ export default function LessonsPage() {
               <div key={l.id} className="absolute -translate-x-1/2 -translate-y-1/2 text-center" style={{ left: x, top: y, width: 130 }}>
                 <button
                   onClick={() => tap(l)} aria-label={`${l.title_th}${l.locked ? ' (ล็อก)' : ''}`}
-                  className={`relative mx-auto flex h-[72px] w-[72px] items-center justify-center rounded-full border-4 font-hanzi text-2xl font-black shadow-lg transition active:scale-95 ${shake === l.id ? 'animate-shake' : ''} ${
-                    l.done ? 'border-gold bg-gold text-ink hover:scale-105'
-                    : l.locked ? 'border-ink/20 bg-paper-dark text-ink/40'
-                    : 'border-gold bg-vermilion text-white hover:scale-105'}`}
+                  className={`relative mx-auto flex h-[72px] w-[72px] items-center justify-center rounded-full font-hanzi text-2xl font-bold ring-4 transition active:scale-95 ${shake === l.id ? 'animate-shake' : ''} ${
+                    l.done ? 'bg-gradient-to-br from-gold to-[#e8c04a] text-white shadow-lg shadow-gold/40 ring-gold-light/60 hover:scale-105'
+                    : l.locked ? 'bg-paper-dark text-ink/30 ring-white'
+                    : 'bg-gradient-to-br from-vermilion to-[#d6402f] text-white shadow-lg shadow-vermilion/40 ring-white hover:scale-105'}`}
                 >
-                  {isCur && <span className="absolute -inset-2 animate-glow rounded-full border-4 border-vermilion/40" />}
-                  {l.done ? '✓' : l.locked ? '🔒' : l.kind === 'foundation' ? l.title_zh.slice(0, 1) : l.order}
+                  {isCur && <span className="absolute -inset-2.5 animate-glow rounded-full border-4 border-vermilion/30" />}
+                  {l.done ? <Check size={32} strokeWidth={3} /> : l.locked ? <Lock size={26} /> : l.kind === 'foundation' ? l.title_zh.slice(0, 1) : l.order}
                 </button>
-                <p className={`mt-1.5 text-xs font-semibold leading-tight ${l.locked ? 'text-ink/40' : 'text-ink'}`}>{l.title_th}</p>
+                <p className={`mx-auto mt-2 w-fit max-w-full rounded-full px-2.5 py-1 text-[11px] font-semibold leading-tight ${l.locked ? 'bg-paper text-ink/35' : 'bg-white text-ink shadow-sm ring-1 ring-black/5'}`}>{l.title_th}</p>
+                {!l.done && !l.locked && getStep(l.id) > 0 && <span className="mt-1 inline-block rounded-full bg-gold px-2 py-0.5 text-[10px] font-bold text-ink">ทำค้างไว้</span>}
                 {isCur && <div className="absolute left-full top-0 ml-3 hidden w-24 sm:block"><Mascot mood="wave" size={80} /></div>}
               </div>
             )
           })}
-        </div>
+        </div></div>
       )}
 
       {data && list.length === 0 && (
@@ -115,23 +120,23 @@ export default function LessonsPage() {
       )}
 
       <Modal open={!!open} title={open ? `${open.title_zh} · ${open.title_th}` : ''} onClose={() => setOpen(null)}
-        footer={<><Button variant="ghost" onClick={() => setOpen(null)}>ปิด</Button><Button shimmer onClick={() => open && nav(`/lessons/${open.id}`)}>{open?.done ? 'เรียนอีกครั้ง' : 'เริ่มเรียน →'}</Button></>}>
+        footer={<><Button variant="ghost" onClick={() => setOpen(null)}>ปิด</Button><Button shimmer onClick={() => open && nav(`/lessons/${open.id}`)}><Play size={14} fill="currentColor" className="mr-1.5 inline" />{open?.done ? 'เรียนอีกครั้ง' : open && getStep(open.id) > 0 ? 'ทำต่อ' : 'เริ่มเรียน'}</Button></>}>
         {open && (
           <div className="space-y-3">
             <p className="text-ink/80">{open.summary_th}</p>
-            <ul className="space-y-1.5 text-sm">
+            <ul className="space-y-2 text-sm">
               {open.kind === 'foundation' ? (
-                <><li>📖 เนื้อหาพื้นฐานพร้อมเสียงตัวอย่าง</li><li>✍️ แบบทดสอบท้ายบท</li></>
+                <><Row icon={BookOpen}>เนื้อหาพื้นฐานพร้อมเสียงตัวอย่าง</Row><Row icon={ListChecks}>แบบทดสอบท้ายบท</Row></>
               ) : (
                 <>
-                  {open.vocabCount > 0 && <li>🈶 คำศัพท์ใหม่ {open.vocabCount} คำ</li>}
-                  <li>💬 บทสนทนา {open.lineCount} ประโยค (ฟังเสียงได้ทุกประโยค)</li>
-                  {open.grammarCount > 0 && <li>📐 ไวยากรณ์ {open.grammarCount} จุด พร้อมคำอธิบายภาษาไทย</li>}
-                  <li>✍️ แบบฝึกหัดหลายรูปแบบ</li>
+                  {open.vocabCount > 0 && <Row icon={Languages}>คำศัพท์/ประโยคใหม่ {open.vocabCount} รายการ</Row>}
+                  <Row icon={MessagesSquare}>บทสนทนา {open.lineCount} ประโยค (ฟังเสียงได้ทุกประโยค)</Row>
+                  {open.grammarCount > 0 && <Row icon={Sparkles}>เคล็ดลับ/ไวยากรณ์ {open.grammarCount} จุด พร้อมคำอธิบายไทย</Row>}
+                  <Row icon={ListChecks}>แบบฝึกหัดหลายรูปแบบ</Row>
                 </>
               )}
             </ul>
-            {open.done && <p className="text-sm font-semibold text-emerald-700">✓ ผ่านบทนี้แล้ว</p>}
+            {open.done && <p className="flex items-center gap-1.5 text-sm font-semibold text-emerald-700"><Check size={16} />ผ่านบทนี้แล้ว</p>}
           </div>
         )}
       </Modal>

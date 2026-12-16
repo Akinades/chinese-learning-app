@@ -13,7 +13,15 @@ const toJSON = {
 const userSchema = new Schema({
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
   passwordHash: { type: String, required: true },
+  name: { type: String, trim: true, maxlength: 40, default: '' },
   role: { type: String, enum: ['user', 'admin'], default: 'user' },
+}, { timestamps: true })
+
+const refreshSchema = new Schema({
+  user_id: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+  tokenHash: { type: String, required: true, unique: true },
+  usedAt: Date, // set when rotated; presenting a used token again means theft -> revoke everything
+  expiresAt: { type: Date, required: true, index: { expires: 0 } }, // TTL: Mongo removes it after expiry
 }, { timestamps: true })
 
 const deckSchema = new Schema({
@@ -79,6 +87,7 @@ const progressSchema = new Schema({
   streak: { type: Number, default: 0 },
   bestStreak: { type: Number, default: 0 },
   lastActiveDate: { type: String, default: '' }, // YYYY-MM-DD, Asia/Bangkok
+  activeDays: { type: Number, default: 0 }, // number of distinct days with any activity
   dailyGoal: { type: Number, default: 20 },
   counters: {
     reviews: { type: Number, default: 0 },
@@ -98,3 +107,5 @@ export const UserCard = mongoose.model('UserCard', userCardSchema)
 export const ReviewLog = mongoose.model('ReviewLog', reviewLogSchema)
 export const Lesson = mongoose.model('Lesson', lessonSchema)
 export const Progress = mongoose.model('Progress', progressSchema)
+
+export const RefreshToken = mongoose.model('RefreshToken', refreshSchema)

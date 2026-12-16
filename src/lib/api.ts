@@ -5,10 +5,27 @@ export const getToken = () => localStorage.getItem(TOKEN_KEY)
 export const setToken = (t: string | null) =>
   t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY)
 
-export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+let refreshing: Promise<boolean> | null = null
+/** Exchanges the httpOnly refresh cookie for a new short-lived access token. Concurrent callers share one request. */
+function refreshAccessToken(): Promise<boolean> {
+  refreshing ??= (async () => {
+    try {
+      const res = await fetch(BASE + '/api/auth/refresh', { method: 'POST', credentials: 'include' })
+      if (!res.ok) return false
+      const d = (await res.json()) as { token: string; user: AuthUser }
+      setToken(d.token)
+      localStorage.setItem('user', JSON.stringify(d.user))
+      return true
+    } catch { return false }
+  })().finally(() => { refreshing = null })
+  return refreshing
+}
+
+export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}, retried = false): Promise<T> {
   const token = getToken()
   const res = await fetch(BASE + path, {
     method: init.method ?? 'GET',
+    credentials: 'include',
     headers: {
       ...(init.body !== undefined && { 'Content-Type': 'application/json' }),
       ...(token && { Authorization: `Bearer ${token}` }),
@@ -17,7 +34,9 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   })
   const data = await res.json().catch(() => ({}))
   if (!res.ok) {
-    if (res.status === 401 && token) {
+    // Access token expired: refresh once and replay the request
+    if (res.status === 401 && token && !retried && !path.startsWith('/api/auth/') && (await refreshAccessToken())) return api<T>(path, init, true)
+    if (res.status === 401 && token && !path.startsWith('/api/auth/')) {
       setToken(null)
       window.dispatchEvent(new Event('auth-expired'))
     }
@@ -50,7 +69,8 @@ export type UserCardRow = {
   state: number
   last_review: string | null
 }
-export type AuthUser = { id: string; email: string; role: 'user' | 'admin' }
+export type AuthUser = { id: string; email: string; name?: string; role: 'user' | 'admin' }
+export type Profile = { id: string; email: string; name: string; role: 'user' | 'admin'; createdAt: string; activeDays: number }
 export type Session = { token: string; user: AuthUser }
 
 export type Reward = {

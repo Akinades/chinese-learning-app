@@ -11,15 +11,17 @@ import { useToast } from '../../components/Toast'
 import Mascot from '../../components/Mascot'
 import Loading from '../../components/Loading'
 import { useMascot } from '../../components/MascotDock'
+import { Volume2, RotateCw, PartyPopper } from 'lucide-react'
+import { TopBar } from '../games/shared'
 
 const NEW_PER_SESSION = 10
 const scheduler = fsrs()
 
 const GRADES: { rating: Grade; label: string; cls: string }[] = [
-  { rating: Rating.Again, label: 'ลืม', cls: 'bg-vermilion' },
-  { rating: Rating.Hard, label: 'ยาก', cls: 'bg-amber-600' },
-  { rating: Rating.Good, label: 'จำได้', cls: 'bg-emerald-700' },
-  { rating: Rating.Easy, label: 'ง่าย', cls: 'bg-sky-700' },
+  { rating: Rating.Again, label: 'ลืม', cls: 'bg-gradient-to-br from-rose-500 to-vermilion-dark' },
+  { rating: Rating.Hard, label: 'ยาก', cls: 'bg-gradient-to-br from-amber-500 to-amber-700' },
+  { rating: Rating.Good, label: 'จำได้', cls: 'bg-gradient-to-br from-emerald-500 to-emerald-700' },
+  { rating: Rating.Easy, label: 'ง่าย', cls: 'bg-gradient-to-br from-sky-500 to-sky-700' },
 ]
 
 function rowToCard(r: UserCardRow): Card {
@@ -80,11 +82,11 @@ export default function StudyPage() {
   const current = queue[index]
   if (!current) {
     return (
-      <div className="card-frame mx-auto max-w-md space-y-3 p-10 text-center">
+      <div className="card-frame mx-auto max-w-md space-y-3 p-8 text-center sm:p-10">
         <Mascot mood="cheer" size={150} className="mx-auto" />
-        <p className="font-hanzi text-2xl font-bold">ทบทวนครบแล้ววันนี้</p>
-        <p className="text-ink/60">做得好！เก่งมาก</p>
-        <Link to="/decks" className="inline-block rounded-lg bg-vermilion px-4 py-2 font-semibold text-white hover:bg-vermilion-dark">กลับไปเลือกชุดคำศัพท์</Link>
+        <p className="inline-flex items-center gap-2 font-hanzi text-2xl font-bold"><PartyPopper className="text-gold" size={26} />ทบทวนครบแล้ววันนี้</p>
+        <p className="text-ink/60"><span className="font-hanzi text-vermilion">做得好！</span> เก่งมาก</p>
+        <Link to="/decks" className="inline-block rounded-xl bg-gradient-to-br from-vermilion to-vermilion-dark px-5 py-2.5 font-semibold text-white shadow-md shadow-vermilion/25 transition hover:-translate-y-0.5 hover:shadow-lg">กลับไปเลือกชุดคำศัพท์</Link>
       </div>
     )
   }
@@ -129,21 +131,12 @@ export default function StudyPage() {
   const w = current.word
   return (
     <div className="mx-auto max-w-xl space-y-5">
-      <div>
-        <div className="mb-1 flex justify-between text-sm text-ink/60">
-          <span>การ์ด {index + 1} / {queue.length}</span>
-          <span className="flex items-center gap-3">
-            <label className="flex cursor-pointer items-center gap-1">
-              <input type="checkbox" checked={autoPlay} onChange={(e) => { setAutoPlay(e.target.checked); localStorage.setItem('autoplay', e.target.checked ? '1' : '0'); if (!e.target.checked) stopSpeaking() }} />
-              เล่นเสียงอัตโนมัติ
-            </label>
-            <Link to="/decks" className="underline">ออก</Link>
-          </span>
-        </div>
-        <div className="h-2 overflow-hidden rounded-full bg-paper-dark">
-          <div className="h-full bg-vermilion transition-all" style={{ width: `${(index / queue.length) * 100}%` }} />
-        </div>
-      </div>
+      <TopBar back="/decks" backLabel="ออก" value={index} max={queue.length} label={`การ์ด ${index + 1} / ${queue.length}`} pills={
+        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white px-3 py-1 text-sm font-semibold text-ink/70 shadow-sm ring-1 ring-gold-light">
+          <input type="checkbox" className="accent-vermilion" checked={autoPlay} onChange={(e) => { setAutoPlay(e.target.checked); localStorage.setItem('autoplay', e.target.checked ? '1' : '0'); if (!e.target.checked) stopSpeaking() }} />
+          <Volume2 size={14} />เล่นเสียงอัตโนมัติ
+        </label>
+      } />
       <div className="relative">
         {pop && <span key={pop.id} className="pointer-events-none absolute left-1/2 top-3 z-10 -translate-x-1/2 animate-xp rounded-full bg-gold px-3 py-1 text-sm font-bold text-ink shadow">{pop.text}</span>}
         <div key={index} className="flip-scene animate-rise">
@@ -154,13 +147,13 @@ export default function StudyPage() {
             className={`flip-card min-h-80 cursor-pointer outline-none ${flipped ? 'is-flipped' : ''}`}
           >
             <div className="card-frame flip-face flex min-h-80 flex-col items-center justify-center gap-2 p-8">
-              <span className="font-hanzi text-8xl font-black">{w.hanzi}</span>
-              <span className="text-sm text-ink/40">แตะเพื่อพลิกดูคำตอบ</span>
+              <span className="font-hanzi text-7xl font-black sm:text-8xl">{w.hanzi}</span>
+              <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-gold-light/40 px-3 py-1 text-sm text-ink/50"><RotateCw size={14} />แตะเพื่อพลิกดูคำตอบ</span>
             </div>
             <div className="card-frame flip-face flip-back flex flex-col items-center justify-center gap-1.5 overflow-y-auto p-6 !bg-white">
               <span className="font-hanzi text-6xl font-black">{w.hanzi}</span>
-              <span className="text-2xl text-vermilion">{w.pinyin}</span>
-              <span className="text-xl">{w.meaning_th}</span>
+              <span className="rounded-full bg-vermilion/10 px-4 py-0.5 text-2xl font-medium text-vermilion">{w.pinyin}</span>
+              <span className="font-hanzi text-xl font-semibold">{w.meaning_th}</span>
               <SpeakButton text={w.hanzi} size="lg" />
               {w.example_zh && (
                 <span className="mt-2 border-t border-gold-light pt-2 text-center text-sm text-ink/60">
@@ -179,7 +172,7 @@ export default function StudyPage() {
               disabled={saving}
               onClick={() => grade(g.rating)}
               style={{ animationDelay: `${gi * 60}ms` }}
-              className={`${g.cls} animate-bounce-in rounded-lg py-3 font-semibold text-white shadow transition hover:brightness-110 active:scale-95 disabled:opacity-60`}
+              className={`${g.cls} animate-bounce-in rounded-2xl py-3.5 font-semibold text-white shadow-md transition hover:-translate-y-0.5 hover:brightness-110 active:scale-95 disabled:opacity-60`}
             >
               {g.label}
             </button>

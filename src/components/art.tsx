@@ -79,3 +79,8 @@ export function Bamboo({ className }: P) {
     </svg>
   )
 }
+
+/** Baby-dragon app icon (same artwork as the favicon). */
+export function DragonIcon({ className = '' }: { className?: string }) {
+  return <img src="/favicon.svg" alt="" aria-hidden className={`rounded-xl shadow ${className}`} draggable={false} />
+}

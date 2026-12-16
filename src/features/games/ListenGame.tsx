@@ -8,7 +8,8 @@ import { useReward } from '../../components/useReward'
 import { useMascot } from '../../components/MascotDock'
 import { Button } from '../../components/ui'
 import Loading from '../../components/Loading'
-import { GameFrame, LevelPicker, ResultModal, reportGame, useLevelWords } from './shared'
+import { Check, ChevronRight, X } from 'lucide-react'
+import { GameFrame, LevelPicker, Pill, ProgressBar, tileState, ResultModal, reportGame, useLevelWords } from './shared'
 
 const ROUNDS = 10
 
@@ -51,27 +52,34 @@ export default function ListenGame() {
   }
 
   return (
-    <GameFrame title="ฟังแล้วเลือก 听力" hint="ฟังเสียงแล้วเลือกตัวอักษรจีนที่ได้ยิน (ต้องเปิดเสียงเครื่อง)">
+    <GameFrame title="ฟังแล้วเลือก" zh="听力" hint="ฟังเสียงแล้วเลือกตัวอักษรจีนที่ได้ยิน (ต้องเปิดเสียงเครื่อง)">
       <LevelPicker level={level} onChange={setLevel} />
       {isLoading && <Loading />}
       {!isLoading && questions.length === 0 && <p className="card-frame p-6 text-center">ระดับนี้มีคำศัพท์น้อยเกินไป</p>}
       {q && !finished && (
         <>
-          <div className="text-sm text-ink/60">ข้อ {i + 1} / {questions.length} · คะแนน {score}</div>
+          <div className="space-y-3">
+            <div className="flex items-center justify-between"><Pill>ข้อ {i + 1} / {questions.length}</Pill><Pill icon={Check} tone="gold">คะแนน {score}</Pill></div>
+            <ProgressBar value={i} max={questions.length} />
+          </div>
           <div className="card-frame flex flex-col items-center gap-3 p-8">
             <SpeakButton text={q.word.hanzi} size="lg" />
             <p className="text-ink/60">กดเพื่อฟังอีกครั้ง</p>
-            {picked && <p className="text-vermilion">{q.word.pinyin} · {q.word.meaning_th}</p>}
+            {picked && <p className="rounded-full bg-vermilion/10 px-4 py-1 font-medium text-vermilion">{q.word.pinyin} · {q.word.meaning_th}</p>}
           </div>
           <div className="grid grid-cols-2 gap-3">
             {q.options.map((o) => {
               const ok = o.id === q.word.id
-              const st = !picked ? 'border-paper-dark bg-white hover:border-vermilion'
-                : ok ? 'animate-bounce-in border-emerald-700 bg-emerald-50' : o.id === picked ? 'animate-shake border-vermilion bg-vermilion/10' : 'opacity-50 border-paper-dark bg-white'
-              return <button key={o.id} onClick={() => choose(o.id)} className={`rounded-xl border-2 p-4 font-hanzi text-3xl font-bold shadow-sm transition ${st}`}><span className="block text-xs font-normal text-vermilion">{o.pinyin || py(o.hanzi)}</span>{o.hanzi}</button>
+              const st = tileState(!!picked, ok, o.id === picked)
+              return (
+                <button key={o.id} onClick={() => choose(o.id)} className={`relative rounded-2xl p-4 font-hanzi text-3xl font-bold shadow-sm transition ${st}`}>
+                  {picked && (ok || o.id === picked) && <span className={`absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full text-white ${ok ? 'bg-emerald-500' : 'bg-rose-500'}`}>{ok ? <Check size={14} strokeWidth={3} /> : <X size={14} strokeWidth={3} />}</span>}
+                  <span className="block text-xs font-normal text-vermilion">{o.pinyin || py(o.hanzi)}</span>{o.hanzi}
+                </button>
+              )
             })}
           </div>
-          {picked && <div className="text-right"><Button onClick={() => { setI((n) => n + 1); setPicked(null) }}>ข้อต่อไป →</Button></div>}
+          {picked && <div className="text-right"><Button className="inline-flex items-center gap-1" onClick={() => { setI((n) => n + 1); setPicked(null) }}>ข้อต่อไป <ChevronRight size={18} /></Button></div>}
         </>
       )}
       <ResultModal open={finished} good={score / Math.max(1, questions.length) >= 0.6} title="จบเกม!" reward={result} lines={[`ได้ ${score} / ${questions.length} ข้อ`]}

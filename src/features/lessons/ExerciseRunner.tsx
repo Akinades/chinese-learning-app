@@ -4,6 +4,8 @@ import { speak } from '../../lib/speech'
 import { py } from '../../lib/pinyin'
 import SpeakButton from '../../components/SpeakButton'
 import { Button } from '../../components/ui'
+import { ArrowRight, Check, X } from 'lucide-react'
+import Mascot from '../../components/Mascot'
 import { useMascot } from '../../components/MascotDock'
 import type { Question } from './exercises'
 
@@ -163,8 +165,8 @@ export default function ExerciseRunner({ questions, onFinish }: { questions: Que
   if (!item) return null
   return (
     <div className="space-y-4">
-      <div className="h-2 overflow-hidden rounded-full bg-paper-dark">
-        <div className="h-full bg-vermilion transition-all duration-500" style={{ width: `${(idx / queue.length) * 100}%` }} />
+      <div className="h-3 overflow-hidden rounded-full bg-ink/10">
+        <div className="h-full rounded-full bg-gradient-to-r from-gold to-vermilion transition-all duration-500" style={{ width: `${(idx / queue.length) * 100}%` }} />
       </div>
       <p className="text-sm text-ink/60">ข้อ {Math.min(idx + 1, queue.length)} / {queue.length} {item.retry && <span className="text-vermilion">· ทบทวนข้อที่ผิด</span>}</p>
       <div key={idx} className="animate-rise">
@@ -173,9 +175,10 @@ export default function ExerciseRunner({ questions, onFinish }: { questions: Que
         {item.q.kind === 'pairs' && <PairsQ q={item.q} onDone={onDone} />}
       </div>
       {fb && (
-        <div className={`animate-pop flex flex-wrap items-center gap-3 rounded-xl border-2 px-4 py-3 ${fb.ok ? 'border-emerald-700 bg-emerald-50' : 'border-vermilion bg-vermilion/10'}`}>
-          <p className="font-semibold">{fb.ok ? '✓ ถูกต้อง!' : '✗ ยังไม่ถูก'}{!fb.ok && fb.reveal && <span className="ml-2 font-normal">เฉลย: <b className="font-hanzi">{fb.reveal}</b></span>}</p>
-          <Button className="ml-auto" onClick={next}>{idx + 1 >= queue.length ? 'ดูผล' : 'ต่อไป →'}</Button>
+        <div className={`animate-pop flex flex-wrap items-center gap-3 rounded-2xl px-4 py-3 shadow-lg ${fb.ok ? 'bg-emerald-50 ring-2 ring-emerald-400' : 'bg-rose-50 ring-2 ring-rose-400'}`}>
+          <Mascot mood={fb.ok ? 'happy' : 'sad'} size={52} />
+          <p className={`flex items-center gap-1.5 font-semibold ${fb.ok ? 'text-emerald-700' : 'text-rose-700'}`}>{fb.ok ? <><Check size={18} />ถูกต้อง!</> : <><X size={18} />ยังไม่ถูก</>}{!fb.ok && fb.reveal && <span className="ml-2 font-normal text-ink">เฉลย: <b className="font-hanzi">{fb.reveal}</b></span>}</p>
+          <Button className="ml-auto" onClick={next}>{idx + 1 >= queue.length ? 'ดูผล' : 'ต่อไป'}<ArrowRight size={16} className="ml-1.5 inline" /></Button>
         </div>
       )}
     </div>

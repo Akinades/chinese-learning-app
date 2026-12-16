@@ -1,4 +1,4 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AuthProvider } from './features/auth/AuthContext'
 import AuthPage from './features/auth/AuthPage'
@@ -14,7 +14,7 @@ import GamesPage from './features/games/GamesPage'
 import MatchGame from './features/games/MatchGame'
 import ListenGame from './features/games/ListenGame'
 import SentenceBuilder from './features/games/SentenceBuilder'
-import AchievementsPage from './features/profile/AchievementsPage'
+import ProfilePage from './features/profile/ProfilePage'
 import QuizPage from './features/quiz/QuizPage'
 import { ToastProvider } from './components/Toast'
 import { ConfirmProvider } from './components/Confirm'
@@ -47,7 +47,8 @@ export default function App() {
                   <Route path="/games/match" element={<MatchGame />} />
                   <Route path="/games/listen" element={<ListenGame />} />
                   <Route path="/games/sentence" element={<SentenceBuilder />} />
-                  <Route path="/achievements" element={<AchievementsPage />} />
+                  <Route path="/profile" element={<ProfilePage />} />
+                  <Route path="/achievements" element={<Navigate to="/profile" replace />} />
                   <Route path="/admin/users" element={<UsersPage />} />
                 </Route>
               </Routes>

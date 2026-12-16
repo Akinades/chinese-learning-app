@@ -88,6 +88,7 @@ export async function award(userId: string, a: ActivityInput): Promise<Reward> {
     p.streak = gap === 1 ? p.streak + 1 : 1
     streakIncreased = true
     p.lastActiveDate = today
+    p.activeDays = (p.activeDays ?? 0) + 1
     p.bestStreak = Math.max(p.bestStreak, p.streak)
   }
 
