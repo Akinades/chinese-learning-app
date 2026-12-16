@@ -40,7 +40,7 @@ function Stat({ icon: Icon, label, value, tint }: { icon: LucideIcon; label: str
 }
 
 export default function ProfilePage() {
-  const { user, updateUser } = useAuth()
+  const { updateUser } = useAuth()
   const toast = useToast()
   const qc = useQueryClient()
   const { data: profile } = useQuery({ queryKey: ['profile'], queryFn: () => api<Profile>('/api/me/profile') })
@@ -48,14 +48,13 @@ export default function ProfilePage() {
 
   const [editOpen, setEditOpen] = useState(false)
   const [name, setName] = useState('')
-  const [username, setUsername] = useState('')
   const [pwOpen, setPwOpen] = useState(false)
   const [cur, setCur] = useState('')
   const [pw1, setPw1] = useState('')
   const [pw2, setPw2] = useState('')
 
   const save = useMutation({
-    mutationFn: () => api<Session>('/api/me/profile', { method: 'PATCH', body: { name, email: username } }),
+    mutationFn: () => api<Session>('/api/me/profile', { method: 'PATCH', body: { name } }),
     onSuccess: (s) => {
       updateUser(s.user as AuthUser)
       qc.invalidateQueries({ queryKey: ['profile'] })
@@ -78,7 +77,7 @@ export default function ProfilePage() {
   const p = dash.progress
   const shown = displayName(profile)
 
-  function openEdit() { setName(profile!.name); setUsername(profile!.email); setEditOpen(true) }
+  function openEdit() { setName(profile!.name); setEditOpen(true) }
   function openPw() { setCur(''); setPw1(''); setPw2(''); setPwOpen(true) }
   function onSave(e: FormEvent) { e.preventDefault(); save.mutate() }
   function onPw(e: FormEvent) {
@@ -143,9 +142,8 @@ export default function ProfilePage() {
       <Modal open={editOpen} title="แก้ไขโปรไฟล์" onClose={() => setEditOpen(false)}
         footer={<><Button variant="ghost" type="button" onClick={() => setEditOpen(false)}>ยกเลิก</Button><Button type="submit" form="profile-form" disabled={save.isPending}>บันทึก</Button></>}>
         <form id="profile-form" onSubmit={onSave} className="space-y-4">
-          <Field label="ชื่อที่แสดง"><Input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder="เช่น มานี" autoFocus /></Field>
-          <Field label="ชื่อผู้ใช้ / อีเมล (ใช้เข้าสู่ระบบ)"><Input value={username} onChange={(e) => setUsername(e.target.value)} required minLength={3} /></Field>
-          {user && username.trim().toLowerCase() !== user.email && <p className="text-xs text-vermilion">เปลี่ยนชื่อผู้ใช้แล้วต้องใช้ชื่อใหม่ตอนเข้าสู่ระบบครั้งต่อไป</p>}
+          <Field label="ชื่อผู้ใช้ (ที่แสดงในแอป)"><Input value={name} onChange={(e) => setName(e.target.value)} required minLength={2} maxLength={40} placeholder="เช่น มานี" autoFocus /></Field>
+          <Field label="อีเมล (ใช้เข้าสู่ระบบ แก้ไขไม่ได้)"><Input value={profile.email} disabled readOnly className="cursor-not-allowed !bg-paper text-ink/50" /></Field>
         </form>
       </Modal>
 

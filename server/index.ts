@@ -364,17 +364,12 @@ app.get('/api/me/profile', auth, wrap(async (req, res) => {
 app.patch('/api/me/profile', auth, wrap(async (req, res) => {
   const u = await User.findById(req.userId)
   if (!u) return res.status(404).json({ error: 'ไม่พบผู้ใช้' })
-  const { name, email } = req.body ?? {}
+  const { name } = req.body ?? {}
   if (name !== undefined) {
-    if (typeof name !== 'string' || name.trim().length > 40) return res.status(400).json({ error: 'ชื่อต้องไม่เกิน 40 ตัวอักษร' })
+    if (typeof name !== 'string' || name.trim().length < 2 || name.trim().length > 40) return res.status(400).json({ error: 'ชื่อผู้ใช้ต้องมี 2-40 ตัวอักษร' })
     u.name = name.trim()
   }
-  if (email !== undefined) {
-    const e = typeof email === 'string' ? email.toLowerCase().trim() : ''
-    if (e.length < 3) return res.status(400).json({ error: 'ชื่อผู้ใช้/อีเมลต้องมีอย่างน้อย 3 ตัวอักษร' })
-    if (e !== u.email && (await User.exists({ email: e }))) return res.status(409).json({ error: 'ชื่อผู้ใช้/อีเมลนี้ถูกใช้แล้ว' })
-    u.email = e
-  }
+  // The login email is fixed: only the display name can be changed here.
   await u.save()
   res.json({ token: accessToken(u), user: publicSession(u) })
 }))

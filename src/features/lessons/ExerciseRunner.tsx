@@ -9,6 +9,7 @@ import Mascot from '../../components/Mascot'
 import { useMascot } from '../../components/MascotDock'
 import type { Question } from './exercises'
 
+const HANZI = /[一-鿿]/
 type Done = (correct: boolean, reveal?: string) => void
 
 function ChoiceQ({ q, onDone }: { q: Extract<Question, { kind: 'choice' }>; onDone: Done }) {
@@ -24,7 +25,12 @@ function ChoiceQ({ q, onDone }: { q: Extract<Question, { kind: 'choice' }>; onDo
     <div className="space-y-4">
       <div className="card-frame flex flex-col items-center gap-2 p-6 text-center">
         <p className="text-ink/70">{q.prompt}</p>
-        {q.big && <p className="font-hanzi text-5xl font-black">{q.big}</p>}
+        {q.big && q.big.includes('＿') && (
+          <p className="max-w-full break-words text-base font-medium text-vermilion">
+            {q.big.split(' ').map((t) => (HANZI.test(t) ? py(t) : t)).join(' ')}
+          </p>
+        )}
+        {q.big && <p className="font-hanzi text-5xl font-bold">{q.big}</p>}
         {q.hint && <p className="text-sm text-vermilion">{picked !== null || !q.big?.includes('＿') ? q.hint : q.hint}</p>}
         {q.speak && <SpeakButton text={q.speak} size="lg" />}
       </div>
@@ -35,8 +41,8 @@ function ChoiceQ({ q, onDone }: { q: Extract<Question, { kind: 'choice' }>; onDo
             : i === picked ? 'animate-shake border-vermilion bg-vermilion/10' : 'border-paper-dark bg-white opacity-50'
           return (
             <button key={i} onClick={() => pick(i)} className={`rounded-xl border-2 p-3 text-center shadow-sm transition ${q.optionClass ?? ''} ${st}`}>
+              {HANZI.test(o) && <span className="block font-sans text-sm font-medium text-vermilion">{py(o)}</span>}
               {o}
-              {picked !== null && /[一-鿿]/.test(o) && <span className="block font-sans text-xs font-normal text-vermilion">{py(o)}</span>}
             </button>
           )
         })}
