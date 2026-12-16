@@ -1,0 +1,183 @@
+import { useEffect, useMemo, useState } from 'react'
+import { shuffle } from '../../lib/util'
+import { speak } from '../../lib/speech'
+import { py } from '../../lib/pinyin'
+import SpeakButton from '../../components/SpeakButton'
+import { Button } from '../../components/ui'
+import { useMascot } from '../../components/MascotDock'
+import type { Question } from './exercises'
+
+type Done = (correct: boolean, reveal?: string) => void
+
+function ChoiceQ({ q, onDone }: { q: Extract<Question, { kind: 'choice' }>; onDone: Done }) {
+  const [picked, setPicked] = useState<number | null>(null)
+  useEffect(() => { if (q.speak) speak(q.speak) }, [q])
+
+  function pick(i: number) {
+    if (picked !== null) return
+    setPicked(i)
+    onDone(i === q.answer, q.options[q.answer])
+  }
+  return (
+    <div className="space-y-4">
+      <div className="card-frame flex flex-col items-center gap-2 p-6 text-center">
+        <p className="text-ink/70">{q.prompt}</p>
+        {q.big && <p className="font-hanzi text-5xl font-black">{q.big}</p>}
+        {q.hint && <p className="text-sm text-vermilion">{picked !== null || !q.big?.includes('＿') ? q.hint : q.hint}</p>}
+        {q.speak && <SpeakButton text={q.speak} size="lg" />}
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {q.options.map((o, i) => {
+          const st = picked === null ? 'border-paper-dark bg-white hover:border-vermilion'
+            : i === q.answer ? 'animate-bounce-in border-emerald-700 bg-emerald-50'
+            : i === picked ? 'animate-shake border-vermilion bg-vermilion/10' : 'border-paper-dark bg-white opacity-50'
+          return (
+            <button key={i} onClick={() => pick(i)} className={`rounded-xl border-2 p-3 text-center shadow-sm transition ${q.optionClass ?? ''} ${st}`}>
+              {o}
+              {picked !== null && /[一-鿿]/.test(o) && <span className="block font-sans text-xs font-normal text-vermilion">{py(o)}</span>}
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+type Chip = { id: number; text: string }
+function OrderQ({ q, onDone }: { q: Extract<Question, { kind: 'order' }>; onDone: Done }) {
+  const bank = useMemo<Chip[]>(() => shuffle(q.tokens.map((text, id) => ({ id, text }))), [q])
+  const [ans, setAns] = useState<Chip[]>([])
+  const [state, setState] = useState<'play' | 'right' | 'wrong'>('play')
+  const used = new Set(ans.map((c) => c.id))
+  useEffect(() => { speak(q.zh) }, [q])
+
+  function check() {
+    const ok = ans.map((c) => c.text).join('') === q.tokens.join('')
+    setState(ok ? 'right' : 'wrong')
+    onDone(ok, q.zh)
+  }
+  const locked = state !== 'play'
+  return (
+    <div className="space-y-4">
+      <div className="card-frame flex items-center justify-center gap-3 p-6">
+        <div className="text-center">
+          <p className="text-ink/70">เรียงคำให้เป็นประโยค</p>
+          <p className="text-xl font-semibold">{q.th}</p>
+        </div>
+        <SpeakButton text={q.zh} size="lg" />
+      </div>
+      <div className={`flex min-h-16 flex-wrap items-center gap-2 rounded-xl border-2 border-dashed p-3 ${state === 'right' ? 'animate-bounce-in border-emerald-700 bg-emerald-50' : state === 'wrong' ? 'animate-shake border-vermilion bg-vermilion/5' : 'border-gold'}`}>
+        {ans.length === 0 && <span className="text-sm text-ink/40">แตะคำด้านล่าง</span>}
+        {ans.map((c) => (
+          <button key={c.id} disabled={locked} onClick={() => { speak(c.text); setAns(ans.filter((x) => x.id !== c.id)) }}
+            className="flex flex-col items-center rounded-lg border border-vermilion bg-white px-3 py-1.5 shadow-sm">
+            <span className="text-xs text-vermilion">{py(c.text)}</span><span className="font-hanzi text-xl font-bold">{c.text}</span>
+          </button>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {bank.map((c) => (
+          <button key={c.id} disabled={used.has(c.id) || locked} onClick={() => { speak(c.text); setAns([...ans, c]) }}
+            className="flex flex-col items-center rounded-lg border border-gold bg-white px-3 py-1.5 shadow-sm transition hover:border-vermilion disabled:opacity-30">
+            <span className="text-xs text-vermilion">{py(c.text)}</span><span className="font-hanzi text-xl font-bold">{c.text}</span>
+          </button>
+        ))}
+      </div>
+      {!locked && <div className="text-right"><Button disabled={ans.length !== q.tokens.length} onClick={check}>ตรวจคำตอบ</Button></div>}
+    </div>
+  )
+}
+
+function PairsQ({ q, onDone }: { q: Extract<Question, { kind: 'pairs' }>; onDone: Done }) {
+  const left = useMemo(() => shuffle(q.pairs.map((p, i) => ({ ...p, i }))), [q])
+  const right = useMemo(() => shuffle(q.pairs.map((p, i) => ({ th: p.th, i }))), [q])
+  const [sel, setSel] = useState<number | null>(null)
+  const [done, setDone] = useState<Set<number>>(new Set())
+  const [bad, setBad] = useState<string | null>(null)
+  const [mistakes, setMistakes] = useState(0)
+
+  function tapRight(i: number) {
+    if (sel === null || done.has(i)) return
+    if (sel === i) {
+      const next = new Set(done).add(i)
+      setDone(next); setSel(null)
+      if (next.size === q.pairs.length) onDone(mistakes === 0)
+    } else {
+      setMistakes((m) => m + 1); setBad(`r${i}`); setSel(null)
+      setTimeout(() => setBad(null), 500)
+    }
+  }
+  return (
+    <div className="space-y-4">
+      <div className="card-frame p-5 text-center"><p className="text-ink/70">จับคู่ตัวอักษรกับความหมาย</p></div>
+      <div className="grid grid-cols-2 gap-3">
+        <div className="space-y-3">
+          {left.map((p) => (
+            <button key={p.i} disabled={done.has(p.i)} onClick={() => { setSel(p.i); speak(p.zh) }}
+              className={`flex w-full flex-col items-center rounded-xl border-2 p-2 transition ${done.has(p.i) ? 'border-emerald-700 bg-emerald-50 opacity-60' : sel === p.i ? 'border-vermilion bg-vermilion/10 ring-2 ring-vermilion/30' : 'border-gold-light bg-white hover:border-vermilion'}`}>
+              <span className="text-xs text-vermilion">{p.pinyin}</span><span className="font-hanzi text-2xl font-bold">{p.zh}</span>
+            </button>
+          ))}
+        </div>
+        <div className="space-y-3">
+          {right.map((p) => (
+            <button key={p.i} disabled={done.has(p.i)} onClick={() => tapRight(p.i)}
+              className={`flex min-h-[4.25rem] w-full items-center justify-center rounded-xl border-2 p-2 text-center text-sm transition ${done.has(p.i) ? 'border-emerald-700 bg-emerald-50 opacity-60' : bad === `r${p.i}` ? 'animate-shake border-vermilion bg-vermilion/10' : 'border-gold-light bg-white hover:border-vermilion'}`}>
+              {p.th}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Runs a list of questions. Wrong answers are asked once more at the end;
+ * the score counts first attempts only. Calls onFinish(score, total) when done.
+ */
+export default function ExerciseRunner({ questions, onFinish }: { questions: Question[]; onFinish: (score: number, total: number) => void }) {
+  const mascot = useMascot()
+  const [queue, setQueue] = useState(() => questions.map((q) => ({ q, retry: false })))
+  const [idx, setIdx] = useState(0)
+  const [score, setScore] = useState(0)
+  const [fb, setFb] = useState<null | { ok: boolean; reveal?: string }>(null)
+  const total = questions.length
+  const item = queue[idx]
+
+  const onDone: Done = (ok, reveal) => {
+    setFb({ ok, reveal })
+    if (!item.retry) {
+      if (ok) setScore((s) => s + 1)
+      else setQueue((qs) => [...qs, { q: item.q, retry: true }])
+    }
+    mascot(ok ? 'ถูกต้อง!' : 'ไม่เป็นไร ลองใหม่อีกรอบนะ', ok ? 'happy' : 'sad', 1600)
+  }
+
+  function next() {
+    setFb(null)
+    if (idx + 1 >= queue.length) onFinish(score, total)
+    else setIdx(idx + 1)
+  }
+
+  if (!item) return null
+  return (
+    <div className="space-y-4">
+      <div className="h-2 overflow-hidden rounded-full bg-paper-dark">
+        <div className="h-full bg-vermilion transition-all duration-500" style={{ width: `${(idx / queue.length) * 100}%` }} />
+      </div>
+      <p className="text-sm text-ink/60">ข้อ {Math.min(idx + 1, queue.length)} / {queue.length} {item.retry && <span className="text-vermilion">· ทบทวนข้อที่ผิด</span>}</p>
+      <div key={idx} className="animate-rise">
+        {item.q.kind === 'choice' && <ChoiceQ q={item.q} onDone={onDone} />}
+        {item.q.kind === 'order' && <OrderQ q={item.q} onDone={onDone} />}
+        {item.q.kind === 'pairs' && <PairsQ q={item.q} onDone={onDone} />}
+      </div>
+      {fb && (
+        <div className={`animate-pop flex flex-wrap items-center gap-3 rounded-xl border-2 px-4 py-3 ${fb.ok ? 'border-emerald-700 bg-emerald-50' : 'border-vermilion bg-vermilion/10'}`}>
+          <p className="font-semibold">{fb.ok ? '✓ ถูกต้อง!' : '✗ ยังไม่ถูก'}{!fb.ok && fb.reveal && <span className="ml-2 font-normal">เฉลย: <b className="font-hanzi">{fb.reveal}</b></span>}</p>
+          <Button className="ml-auto" onClick={next}>{idx + 1 >= queue.length ? 'ดูผล' : 'ต่อไป →'}</Button>
+        </div>
+      )}
+    </div>
+  )
+}
