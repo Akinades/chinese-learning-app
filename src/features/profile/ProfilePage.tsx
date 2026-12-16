@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BookOpen, Lock, CalendarCheck, CalendarDays, Hourglass, Flame, Gamepad2, KeyRound, Layers, PencilLine, Star, Target, Trophy, ClipboardCheck, type LucideIcon } from 'lucide-react'
-import { api, setToken, type AuthUser, type Dashboard, type Profile, type Session } from '../../lib/api'
+import { displayName, api, setToken, type AuthUser, type Dashboard, type Profile, type Session } from '../../lib/api'
 import { useAuth } from '../auth/AuthContext'
 import Loading from '../../components/Loading'
 import Modal from '../../components/Modal'
@@ -76,7 +76,7 @@ export default function ProfilePage() {
   const daysSince = Math.max(1, Math.floor((Date.now() - joined.getTime()) / DAY) + 1)
   const got = new Map(dash.achievements.map((a) => [a.key, a.at]))
   const p = dash.progress
-  const shown = profile.name || profile.email
+  const shown = displayName(profile)
 
   function openEdit() { setName(profile!.name); setUsername(profile!.email); setEditOpen(true) }
   function openPw() { setCur(''); setPw1(''); setPw2(''); setPwOpen(true) }
@@ -97,7 +97,7 @@ export default function ProfilePage() {
         <div className="relative z-10 -mt-12 flex flex-col items-center px-5 pb-6 text-center sm:-mt-14">
           <div className="relative z-10 flex h-24 w-24 items-center justify-center rounded-full border-4 border-white bg-vermilion text-4xl font-bold uppercase text-white shadow-lg ring-2 ring-gold sm:h-28 sm:w-28 sm:text-5xl">{shown[0]}</div>
           <h1 className="mt-3 max-w-full break-words font-hanzi text-2xl font-bold tracking-tight sm:text-3xl">{shown}</h1>
-          {profile.name && <p className="max-w-full break-all text-sm text-ink/50">@{profile.email}</p>}
+          <p className="max-w-full break-all text-sm text-ink/50">@{profile.email}</p>
           <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold">
             <span className="rounded-full bg-vermilion/10 px-3 py-1 text-vermilion">{profile.role === 'admin' ? 'ผู้ดูแลระบบ' : 'ผู้เรียน'}</span>
             <span className="rounded-full bg-gold-light/60 px-3 py-1 text-ink/80">เลเวล {p.level}</span>

@@ -13,7 +13,7 @@ import Mascot from '../../components/Mascot'
 import { KeyRound, Plus, Shield, Trash2, User, Users } from 'lucide-react'
 
 type Role = 'user' | 'admin'
-type AdminUser = { id: string; email: string; role: Role; createdAt: string; cards: number }
+type AdminUser = { id: string; email: string; name?: string; role: Role; createdAt: string; cards: number }
 
 export default function UsersPage() {
   const { isAdmin, user } = useAuth()
@@ -71,6 +71,11 @@ export default function UsersPage() {
 
   const menu = (u: AdminUser) => (
     <KebabMenu label={`จัดการ ${u.email}`}>
+      {u.id !== me && (
+        <MenuItem onClick={() => patch.mutate({ id: u.id, body: { role: u.role === 'admin' ? 'user' : 'admin' }, msg: u.role === 'admin' ? 'เปลี่ยนเป็นผู้ใช้ทั่วไปแล้ว' : 'ตั้งเป็นผู้ดูแลระบบแล้ว' })}>
+          <span className="flex items-center gap-2">{u.role === 'admin' ? <><User size={16} /> เปลี่ยนเป็นผู้ใช้ทั่วไป</> : <><Shield size={16} /> ตั้งเป็นผู้ดูแลระบบ</>}</span>
+        </MenuItem>
+      )}
       <MenuItem onClick={() => openPw(u)}><span className="flex items-center gap-2"><KeyRound size={16} /> เปลี่ยนรหัสผ่าน</span></MenuItem>
       {u.id !== me && <MenuItem onClick={() => onDelete(u)} danger><span className="flex items-center gap-2"><Trash2 size={16} /> ลบผู้ใช้</span></MenuItem>}
     </KebabMenu>
@@ -108,13 +113,12 @@ export default function UsersPage() {
                     <td className="px-5 py-3">
                       <div className="flex items-center gap-3">
                         <Avatar email={u.email} admin={u.role === 'admin'} />
-                        <span className="font-medium">{u.email}{u.id === me && <span className="ml-2 text-xs text-ink/40">(คุณ)</span>}</span>
+                        <span className="font-medium">{u.name || 'นักเรียนไร้นาม'} <span className="text-xs font-normal text-ink/45">{u.email}</span>{u.id === me && <span className="ml-2 text-xs text-ink/40">(คุณ)</span>}</span>
                       </div>
                     </td>
                     <td className="px-3 py-3">
                       <div className="flex items-center gap-2">
                         <RoleBadge role={u.role} />
-                        <RoleSelect u={u} me={me} onChange={(r) => patch.mutate({ id: u.id, body: { role: r }, msg: 'เปลี่ยนสิทธิ์แล้ว' })} />
                       </div>
                     </td>
                     <td className="px-3 py-3 font-hanzi font-semibold">{u.cards}</td>
@@ -132,14 +136,13 @@ export default function UsersPage() {
                 <div className="flex items-center gap-3">
                   <Avatar email={u.email} admin={u.role === 'admin'} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium">{u.email}{u.id === me && <span className="ml-2 text-xs text-ink/40">(คุณ)</span>}</p>
+                    <p className="truncate font-medium">{u.name || 'นักเรียนไร้นาม'} <span className="text-xs font-normal text-ink/45">{u.email}</span>{u.id === me && <span className="ml-2 text-xs text-ink/40">(คุณ)</span>}</p>
                     <p className="text-xs text-ink/50">สมัครเมื่อ {new Date(u.createdAt).toLocaleDateString('th-TH')} · {u.cards} การ์ด</p>
                   </div>
                   {menu(u)}
                 </div>
                 <div className="mt-3 flex items-center gap-2">
                   <RoleBadge role={u.role} />
-                  <RoleSelect u={u} me={me} onChange={(r) => patch.mutate({ id: u.id, body: { role: r }, msg: 'เปลี่ยนสิทธิ์แล้ว' })} />
                 </div>
               </div>
             ))}
@@ -199,11 +202,3 @@ function RoleBadge({ role }: { role: Role }) {
     : <span className="inline-flex items-center gap-1 rounded-full bg-ink/5 px-2.5 py-1 text-xs font-semibold text-ink/60"><User size={12} /> ผู้ใช้</span>
 }
 
-function RoleSelect({ u, me, onChange }: { u: AdminUser; me?: string; onChange: (r: Role) => void }) {
-  return (
-    <Select value={u.role} disabled={u.id === me} onChange={(e) => onChange(e.target.value as Role)} className="!w-auto !py-1 text-sm">
-      <option value="user">ผู้ใช้</option>
-      <option value="admin">ผู้ดูแล</option>
-    </Select>
-  )
-}

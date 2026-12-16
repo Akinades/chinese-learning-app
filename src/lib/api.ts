@@ -70,6 +70,8 @@ export type UserCardRow = {
   last_review: string | null
 }
 export type AuthUser = { id: string; email: string; name?: string; role: 'user' | 'admin' }
+export const NO_NAME = 'นักเรียนไร้นาม'
+export const displayName = (u?: { name?: string | null } | null) => u?.name?.trim() || NO_NAME
 export type Profile = { id: string; email: string; name: string; role: 'user' | 'admin'; createdAt: string; activeDays: number }
 export type Session = { token: string; user: AuthUser }
 

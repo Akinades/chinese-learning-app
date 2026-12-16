@@ -103,11 +103,12 @@ const WEAK = 'รหัสผ่านต้องมีอย่างน้อ
 const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', 10) // so unknown users cost the same time as wrong passwords
 
 app.post('/api/auth/signup', signupLimit, wrap(async (req, res) => {
-  const { email, password } = req.body ?? {}
+  const { email, password, name } = req.body ?? {}
+  if (typeof name !== 'string' || name.trim().length < 2 || name.trim().length > 40) return res.status(400).json({ error: 'ชื่อผู้ใช้ต้องมี 2-40 ตัวอักษร' })
   if (typeof email !== 'string' || !email.includes('@')) return res.status(400).json({ error: 'อีเมลไม่ถูกต้อง' })
   if (!strongPassword(password)) return res.status(400).json({ error: WEAK })
   if (await User.exists({ email: email.toLowerCase().trim() })) return res.status(409).json({ error: 'อีเมลนี้ถูกใช้แล้ว' })
-  const u = await User.create({ email, passwordHash: await bcrypt.hash(password, 10) })
+  const u = await User.create({ email, name: name.trim(), passwordHash: await bcrypt.hash(password, 10) })
   res.status(201).json(await sign(res, u))
 }))
 

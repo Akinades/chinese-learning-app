@@ -1,4 +1,5 @@
 import { NavLink, Navigate, Outlet, useLocation } from 'react-router-dom'
+import { displayName } from '../../lib/api'
 import { useAuth } from './AuthContext'
 import { BookOpen, Gamepad2, House, Layers, LogOut, UserRound, Users, type LucideIcon } from 'lucide-react'
 import { DragonIcon } from '../../components/art'
@@ -20,7 +21,7 @@ export default function ProtectedLayout() {
   const loc = useLocation()
   if (!signedIn) return <Navigate to="/login" replace />
 
-  const display = user?.name || user?.email || '?'
+  const display = displayName(user)
   return (
     <div className="relative z-10 flex min-h-screen flex-col">
       <header className="sticky top-0 z-30 bg-gradient-to-r from-[#b3202a] via-vermilion to-[#c4262f] shadow-lg shadow-vermilion/20">

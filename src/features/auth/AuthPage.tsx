@@ -25,6 +25,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
   const { signedIn, signIn } = useAuth()
   useHideDock()
   const navigate = useNavigate()
+  const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [show, setShow] = useState(false)
@@ -39,7 +40,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
     setBusy(true)
     setError(null)
     try {
-      const s = await api<Session>(`/api/auth/${login ? 'login' : 'signup'}`, { method: 'POST', body: { email, password } })
+      const s = await api<Session>(`/api/auth/${login ? 'login' : 'signup'}`, { method: 'POST', body: login ? { email, password } : { email, password, name } })
       signIn(s.token, s.user)
       navigate('/')
     } catch (err) {
@@ -104,8 +105,19 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
               <p className="text-sm text-ink/55">{login ? 'เข้าสู่ระบบเพื่อเรียนต่อจากที่ค้างไว้' : 'สร้างบัญชีใน 10 วินาที แล้วเริ่มบทแรกได้เลย'}</p>
             </div>
 
+            {!login && (
+              <label className="block">
+                <span className="mb-1.5 block text-sm font-semibold text-ink/70">ชื่อผู้ใช้ (ที่แสดงในแอป)</span>
+                <span className="relative block">
+                  <User size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink/35" />
+                  <input className="input !rounded-xl !py-3 !pl-11" type="text" required minLength={2} maxLength={40} autoComplete="nickname"
+                    placeholder="เช่น มานี" value={name} onChange={(e) => setName(e.target.value)} />
+                </span>
+              </label>
+            )}
+
             <label className="block">
-              <span className="mb-1.5 block text-sm font-semibold text-ink/70">{login ? 'ชื่อผู้ใช้ / อีเมล' : 'อีเมล'}</span>
+              <span className="mb-1.5 block text-sm font-semibold text-ink/70">{login ? 'ชื่อผู้ใช้ / อีเมล' : 'อีเมล (ใช้เข้าสู่ระบบ)'}</span>
               <span className="relative block">
                 {login ? <User size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink/35" /> : <Mail size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink/35" />}
                 <input className="input !rounded-xl !py-3 !pl-11" type={login ? 'text' : 'email'} required autoComplete="username"

@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { BookOpen, ChevronRight, Flame, Gamepad2, Layers, Play, Star, Target, Trophy, Zap, type LucideIcon } from 'lucide-react'
-import { api, type Dashboard as Data, type LessonSummary } from '../../lib/api'
+import { displayName, api, type Dashboard as Data, type LessonSummary } from '../../lib/api'
 import { fetchDueCount, fetchWords } from './api'
 import { useAuth } from '../auth/AuthContext'
 import { InkMountains, Lantern } from '../../components/art'
@@ -79,7 +79,7 @@ export default function Dashboard() {
   const resumed = nextLesson ? getStep(nextLesson.id) > 0 : false
   const eyebrow = resumed ? 'ทำค้างไว้ — เรียนต่อ' : doneCount === 0 ? 'เริ่มบทเรียนแรกของคุณ' : nextLesson ? 'เรียนต่อ' : 'เรียนครบแล้ว'
   const cta = resumed ? 'ทำต่อ' : doneCount === 0 ? 'เริ่มเรียนเลย' : 'เรียนต่อ'
-  const name = user?.name || user?.email || ''
+  const name = displayName(user)
 
   return (
     <div className="space-y-5">
