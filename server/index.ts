@@ -205,13 +205,40 @@ app.delete('/api/admin/users/:id', auth, adminOnly, wrap(async (req, res) => {
   res.json({ ok: true })
 }))
 
-app.get('/api/decks', auth, wrap(async (_req, res) => {
-  const [decks, counts] = await Promise.all([
+/**
+ * Vocabulary is unlocked progressively: words of lessons the learner has opened or finished.
+ * When every lesson of a level is done, the rest of that level's deck (extra words) opens too.
+ */
+async function unlockRules(userId: string) {
+  const [p, lessons] = await Promise.all([getProgress(userId), Lesson.find({ kind: { $ne: 'foundation' } }).select('level vocab')])
+  const done = new Set(p.completedLessons), started = new Set(p.startedLessons)
+  const byLevel = new Map<string, { all: boolean; vocab: Set<string> }>()
+  for (const l of lessons) {
+    const e = byLevel.get(l.level) ?? { all: true, vocab: new Set<string>() }
+    if (!done.has(l.id)) e.all = false
+    if (done.has(l.id) || started.has(l.id)) for (const v of l.vocab) e.vocab.add(v)
+    byLevel.set(l.level, e)
+  }
+  return (level: string | null | undefined, hanzi: string) => {
+    const e = level ? byLevel.get(level) : undefined
+    return !e ? true : e.all || e.vocab.has(hanzi) // decks without lessons stay open
+  }
+}
+
+app.get('/api/decks', auth, wrap(async (req, res) => {
+  const [decks, words, isOpen] = await Promise.all([
     Deck.find().sort({ createdAt: 1 }),
-    Word.aggregate([{ $group: { _id: '$deck_id', n: { $sum: 1 } } }]),
+    Word.find().select('deck_id hanzi'),
+    unlockRules(req.userId),
   ])
-  const byDeck = new Map(counts.map((c) => [String(c._id), c.n as number]))
-  res.json(decks.map((d) => ({ ...d.toJSON(), wordCount: byDeck.get(d.id) ?? 0 })))
+  const total = new Map<string, number>(), open = new Map<string, number>()
+  const levelOf = new Map(decks.map((d) => [d.id, d.level]))
+  for (const w of words) {
+    const id = String(w.deck_id)
+    total.set(id, (total.get(id) ?? 0) + 1)
+    if (isOpen(levelOf.get(id), w.hanzi)) open.set(id, (open.get(id) ?? 0) + 1)
+  }
+  res.json(decks.map((d) => ({ ...d.toJSON(), wordCount: total.get(d.id) ?? 0, unlockedCount: open.get(d.id) ?? 0 })))
 }))
 
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
@@ -282,8 +309,10 @@ app.delete('/api/admin/words/:id', auth, adminOnly, wrap(async (req, res) => {
 }))
 
 app.get('/api/decks/:id/words', auth, wrap(async (req, res) => {
-  if (!mongoose.isValidObjectId(String(req.params.id))) return res.json([])
-  res.json(await Word.find({ deck_id: String(req.params.id) }))
+  const id = String(req.params.id)
+  if (!mongoose.isValidObjectId(id)) return res.json([])
+  const [deck, words, isOpen] = await Promise.all([Deck.findById(id), Word.find({ deck_id: id }), unlockRules(req.userId)])
+  res.json(words.map((w) => ({ ...w.toJSON(), unlocked: isOpen(deck?.level, w.hanzi) })))
 }))
 
 app.post('/api/cards/query', auth, wrap(async (req, res) => {
@@ -333,6 +362,8 @@ app.get('/api/lessons/:id', auth, wrap(async (req, res) => {
   const id = String(req.params.id)
   const l = mongoose.isValidObjectId(id) ? await Lesson.findById(id) : null
   if (!l) return res.status(404).json({ error: 'ไม่พบบทเรียน' })
+  // opening a lesson unlocks its vocabulary for study
+  await Progress.updateOne({ user_id: req.userId }, { $addToSet: { startedLessons: id } }, { upsert: true })
   const words = await Word.find({ hanzi: { $in: l.vocab } }).select('hanzi pinyin meaning_th example_zh example_th')
   const seen = new Set<string>()
   const vocab = words.filter((w) => (seen.has(w.hanzi) ? false : (seen.add(w.hanzi), true)))

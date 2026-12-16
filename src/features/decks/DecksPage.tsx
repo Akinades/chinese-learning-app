@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BookOpen, ClipboardCheck, GraduationCap, Layers, Library, Pencil, Plus, Trash2 } from 'lucide-react'
+import { BookOpen, ClipboardCheck, GraduationCap, Layers, Lock, Zap, Library, Pencil, Plus, Trash2 } from 'lucide-react'
 import type { Deck } from '../../lib/api'
 import { useAuth } from '../auth/AuthContext'
 import { createDeck, deleteDeck, fetchDecks, updateDeck, type DeckInput } from './api'
@@ -105,14 +105,29 @@ export default function DecksPage() {
                 </KebabMenu>
               )}
             </div>
-            <div className="flex items-center gap-2 text-xs">
-              <span className="inline-flex items-center gap-1 rounded-full bg-gold/15 px-2.5 py-1 font-semibold text-[#8a6a14]"><Layers size={13} /> {d.wordCount ?? 0} คำ</span>
-              <span className="ml-auto text-ink/40">{(d.wordCount ?? 0) > 0 ? 'พร้อมเรียน' : 'ยังไม่มีคำ'}</span>
-            </div>
-            <div className="mt-auto grid grid-cols-2 gap-2">
-              <Link to={`/study/${d.id}`} className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-vermilion px-3 py-2.5 font-semibold text-white shadow-md shadow-vermilion/20 transition hover:bg-vermilion-dark"><GraduationCap size={17} /> เรียน</Link>
-              <Link to={`/quiz/${d.id}`} className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-vermilion/40 px-3 py-2.5 font-semibold text-vermilion transition hover:bg-vermilion/10"><ClipboardCheck size={17} /> ทดสอบ</Link>
-            </div>
+            {(() => {
+              const total = d.wordCount ?? 0, open = d.unlockedCount ?? 0, locked = open === 0
+              return (<>
+                <div>
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-gold/15 px-2.5 py-1 font-semibold text-[#8a6a14]"><Layers size={13} /> ปลดล็อก {open}/{total} คำ</span>
+                    {locked && total > 0 && <span className="ml-auto inline-flex items-center gap-1 text-ink/45"><Lock size={12} /> ยังไม่ปลดล็อก</span>}
+                  </div>
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-ink/10"><div className="h-full rounded-full bg-gradient-to-r from-gold to-vermilion" style={{ width: total ? `${(open / total) * 100}%` : '0%' }} /></div>
+                  {locked && total > 0 && <p className="mt-2 text-xs text-ink/55">เรียนบทเรียนก่อนเพื่อปลดล็อกคำศัพท์ — <Link to="/lessons" className="font-semibold text-vermilion">ไปที่บทเรียน</Link></p>}
+                </div>
+                <div className="mt-auto grid grid-cols-2 gap-2">
+                  {locked ? (<>
+                    <span className="inline-flex cursor-not-allowed items-center justify-center gap-1.5 rounded-xl bg-ink/10 px-3 py-2.5 font-semibold text-ink/40"><Lock size={16} /> เรียน</span>
+                    <span className="inline-flex cursor-not-allowed items-center justify-center gap-1.5 rounded-xl border border-ink/15 px-3 py-2.5 font-semibold text-ink/40"><Lock size={16} /> ทดสอบ</span>
+                  </>) : (<>
+                    <Link to={`/learn/${d.id}`} className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-vermilion px-3 py-2.5 font-semibold text-white shadow-md shadow-vermilion/20 transition hover:bg-vermilion-dark"><GraduationCap size={17} /> เรียน</Link>
+                    <Link to={`/quiz/${d.id}`} className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-vermilion/40 px-3 py-2.5 font-semibold text-vermilion transition hover:bg-vermilion/10"><ClipboardCheck size={17} /> ทดสอบ</Link>
+                    <Link to={`/study/${d.id}`} className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-xl bg-ink/5 px-3 py-2 text-sm font-semibold text-ink/65 transition hover:bg-ink/10"><Zap size={15} /> ทบทวนเร็ว (การ์ดพลิก)</Link>
+                  </>)}
+                </div>
+              </>)
+            })()}
           </article>
         ))}
       </div>

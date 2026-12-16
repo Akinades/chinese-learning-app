@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import Py from '../../components/Py'
 import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { BookOpen, Check, Languages, ListChecks, Lock, MessagesSquare, Play, Sparkles } from 'lucide-react'
@@ -75,7 +76,7 @@ export default function LessonsPage() {
         })}
       </div>
 
-      {isLoading && <Loading />}
+      {isLoading && <Loading inline />}
       {error && <p className="text-vermilion">โหลดไม่สำเร็จ: {(error as Error).message}</p>}
 
       {data && list.length > 0 && (
@@ -123,6 +124,7 @@ export default function LessonsPage() {
         footer={<><Button variant="ghost" onClick={() => setOpen(null)}>ปิด</Button><Button shimmer onClick={() => open && nav(`/lessons/${open.id}`)}><Play size={14} fill="currentColor" className="mr-1.5 inline" />{open?.done ? 'เรียนอีกครั้ง' : open && getStep(open.id) > 0 ? 'ทำต่อ' : 'เริ่มเรียน'}</Button></>}>
         {open && (
           <div className="space-y-3">
+            <Py text={open.title_zh} as="p" className="text-sm font-medium text-vermilion" />
             <p className="text-ink/80">{open.summary_th}</p>
             <ul className="space-y-2 text-sm">
               {open.kind === 'foundation' ? (

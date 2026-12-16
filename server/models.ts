@@ -97,6 +97,7 @@ const progressSchema = new Schema({
     lessonsDone: { type: Number, default: 0 },
   },
   completedLessons: { type: [String], default: [] },
+  startedLessons: { type: [String], default: [] }, // lessons the learner has opened (their vocab becomes studyable)
   achievements: { type: [{ key: String, at: Date, _id: false }], default: [] },
 })
 

@@ -1,4 +1,5 @@
 import { Play, Square, Turtle } from 'lucide-react'
+import { usePinyin } from '../../lib/pinyinPref'
 import { useEffect, useRef, useState } from 'react'
 import type { Lesson } from '../../lib/api'
 import { speak, speakSequence, stopSpeaking } from '../../lib/speech'
@@ -8,7 +9,7 @@ import { Seal } from '../../components/art'
 import { Button } from '../../components/ui'
 
 export default function DialogueView({ lesson }: { lesson: Lesson }) {
-  const [showPinyin, setShowPinyin] = useState(true)
+  const { show: showPinyin, toggle: togglePinyin } = usePinyin()
   const [showTh, setShowTh] = useState(true)
   const [slow, setSlow] = useState(false)
   const [current, setCurrent] = useState(-1)
@@ -27,7 +28,7 @@ export default function DialogueView({ lesson }: { lesson: Lesson }) {
         <Button onClick={playAll}><Play size={15} fill="currentColor" className="mr-1.5 inline" />ฟังทั้งบท</Button>
         <Button variant="ghost" onClick={() => { stopSpeaking(); setCurrent(-1) }}><Square size={14} fill="currentColor" className="mr-1.5 inline" />หยุด</Button>
         <button onClick={() => setSlow(!slow)} className={`${toggle} ${slow ? 'border-vermilion bg-vermilion text-white' : 'border-ink/10 bg-white'}`}><Turtle size={15} className="mr-1 inline" />ช้า</button>
-        <button onClick={() => setShowPinyin(!showPinyin)} className={`${toggle} ${showPinyin ? 'border-vermilion/30 bg-vermilion/10 text-vermilion' : 'border-ink/10 bg-white'}`}>พินอิน</button>
+        <button onClick={() => togglePinyin()} className={`${toggle} ${showPinyin ? 'border-vermilion/30 bg-vermilion/10 text-vermilion' : 'border-ink/10 bg-white'}`}>พินอิน</button>
         <button onClick={() => setShowTh(!showTh)} className={`${toggle} ${showTh ? 'border-vermilion/30 bg-vermilion/10 text-vermilion' : 'border-ink/10 bg-white'}`}>คำแปล</button>
       </div>
       <div className="space-y-3">

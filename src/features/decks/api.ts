@@ -1,7 +1,10 @@
 import { api, type Deck, type Word, type UserCardRow } from '../../lib/api'
 
 export const fetchDecks = () => api<Deck[]>('/api/decks')
-export const fetchWords = (deckId: string) => api<Word[]>(`/api/decks/${deckId}/words`)
+/** every word of the deck, each flagged with `unlocked` */
+export const fetchAllWords = (deckId: string) => api<Word[]>(`/api/decks/${deckId}/words`)
+/** only words the learner has unlocked via lessons */
+export const fetchWords = async (deckId: string) => (await fetchAllWords(deckId)).filter((w) => w.unlocked !== false)
 
 export async function fetchCardsForWords(wordIds: string[]): Promise<UserCardRow[]> {
   if (wordIds.length === 0) return []

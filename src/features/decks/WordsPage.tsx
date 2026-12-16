@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react'
+import Py from '../../components/Py'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Word } from '../../lib/api'
 import { useAuth } from '../auth/AuthContext'
-import { createWord, deleteWord, fetchDecks, fetchWords, updateWord, type WordInput } from './api'
+import { createWord, deleteWord, fetchDecks, fetchAllWords, updateWord, type WordInput } from './api'
 import Modal from '../../components/Modal'
 import { Button, Field, Input, Textarea } from '../../components/ui'
 import { useToast } from '../../components/Toast'
@@ -22,7 +23,7 @@ export default function WordsPage() {
   const qc = useQueryClient()
   const toast = useToast()
   const confirm = useConfirm()
-  const { data: words, isLoading } = useQuery({ queryKey: ['words', deckId], queryFn: () => fetchWords(deckId), enabled: isAdmin })
+  const { data: words, isLoading } = useQuery({ queryKey: ['words-all', deckId], queryFn: () => fetchAllWords(deckId), enabled: isAdmin })
   const { data: decks } = useQuery({ queryKey: ['decks'], queryFn: fetchDecks, enabled: isAdmin })
   const deck = decks?.find((d) => d.id === deckId)
 
@@ -103,7 +104,7 @@ export default function WordsPage() {
                 {words.map((w) => (
                   <tr key={w.id} className="border-t border-paper-dark transition hover:bg-vermilion/[0.03]">
                     <td className="px-5 py-3 font-hanzi text-2xl font-bold"><span className="flex items-center gap-2">{w.hanzi}<SpeakButton text={w.hanzi} size="sm" /></span></td>
-                    <td className="px-3 py-3 font-semibold text-vermilion">{w.pinyin}</td>
+                    <td className="px-3 py-3 font-semibold text-vermilion"><Py value={w.pinyin} className="font-semibold text-vermilion" /></td>
                     <td className="px-3 py-3">{w.meaning_th}</td>
                     <td className="px-3 py-3 text-right">{menu(w)}</td>
                   </tr>
@@ -116,7 +117,7 @@ export default function WordsPage() {
               <div key={w.id} className="card-frame flex items-center gap-3 p-4">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2"><span className="font-hanzi text-2xl font-bold">{w.hanzi}</span><SpeakButton text={w.hanzi} size="sm" /></div>
-                  <p className="text-sm font-semibold text-vermilion">{w.pinyin}</p>
+                  <Py value={w.pinyin} as="p" className="text-sm font-semibold text-vermilion" />
                   <p className="break-words text-sm text-ink/70">{w.meaning_th}</p>
                 </div>
                 {menu(w)}

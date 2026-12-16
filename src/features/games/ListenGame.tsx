@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
+import Py from '../../components/Py'
 import type { Reward } from '../../lib/api'
 import { shuffle } from '../../lib/util'
 import { speak } from '../../lib/speech'
+import { usePinyin } from '../../lib/pinyinPref'
 import { py } from '../../lib/pinyin'
 import SpeakButton from '../../components/SpeakButton'
 import { useReward } from '../../components/useReward'
@@ -14,6 +16,7 @@ import { GameFrame, LevelPicker, Pill, ProgressBar, tileState, ResultModal, repo
 const ROUNDS = 10
 
 export default function ListenGame() {
+  const { show } = usePinyin()
   const { level, setLevel, words, isLoading } = useLevelWords()
   const reward = useReward()
   const mascot = useMascot()
@@ -54,7 +57,7 @@ export default function ListenGame() {
   return (
     <GameFrame title="ฟังแล้วเลือก" zh="听力" hint="ฟังเสียงแล้วเลือกตัวอักษรจีนที่ได้ยิน (ต้องเปิดเสียงเครื่อง)">
       <LevelPicker level={level} onChange={setLevel} />
-      {isLoading && <Loading />}
+      {isLoading && <Loading inline />}
       {!isLoading && questions.length === 0 && <p className="card-frame p-6 text-center">ระดับนี้มีคำศัพท์น้อยเกินไป</p>}
       {q && !finished && (
         <>
@@ -65,7 +68,7 @@ export default function ListenGame() {
           <div className="card-frame flex flex-col items-center gap-3 p-8">
             <SpeakButton text={q.word.hanzi} size="lg" />
             <p className="text-ink/60">กดเพื่อฟังอีกครั้ง</p>
-            {picked && <p className="rounded-full bg-vermilion/10 px-4 py-1 font-medium text-vermilion">{q.word.pinyin} · {q.word.meaning_th}</p>}
+            {picked && <p className="rounded-full bg-vermilion/10 px-4 py-1 font-medium text-vermilion">{show ? `${q.word.pinyin} · ` : ''}{q.word.meaning_th}</p>}
           </div>
           <div className="grid grid-cols-2 gap-3">
             {q.options.map((o) => {
@@ -74,7 +77,7 @@ export default function ListenGame() {
               return (
                 <button key={o.id} onClick={() => choose(o.id)} className={`relative rounded-2xl p-4 font-hanzi text-3xl font-bold shadow-sm transition ${st}`}>
                   {picked && (ok || o.id === picked) && <span className={`absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full text-white ${ok ? 'bg-emerald-500' : 'bg-rose-500'}`}>{ok ? <Check size={14} strokeWidth={3} /> : <X size={14} strokeWidth={3} />}</span>}
-                  <span className="block text-xs font-normal text-vermilion">{o.pinyin || py(o.hanzi)}</span>{o.hanzi}
+                  <Py value={o.pinyin || py(o.hanzi)} className="block text-xs font-normal text-vermilion" />{o.hanzi}
                 </button>
               )
             })}

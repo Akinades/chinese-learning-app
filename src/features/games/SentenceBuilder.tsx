@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
+import Py from '../../components/Py'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api, type Lesson, type LessonLine, type LessonSummary, type Reward } from '../../lib/api'
 import { shuffle } from '../../lib/util'
 import { speak } from '../../lib/speech'
-import { py } from '../../lib/pinyin'
 import { useReward } from '../../components/useReward'
 import { useMascot } from '../../components/MascotDock'
 import { Button } from '../../components/ui'
@@ -65,7 +65,7 @@ export default function SentenceBuilder() {
     <GameFrame title="เรียงประโยค" zh="排句子" hint="แตะคำเพื่อฟังเสียงและเรียงเป็นประโยคให้ถูกต้องตามความหมายภาษาไทย">
       {!lessonId && <LevelPicker level={level} onChange={(l) => setParams({ level: l }, { replace: true })} />}
       {lessonId && lesson && <p className="text-sm text-ink/60">บทเรียน: {lesson.title_zh} · {lesson.title_th}</p>}
-      {(isLoading || !summaries) && <Loading />}
+      {(isLoading || !summaries) && <Loading inline />}
       {summaries && !pick && <p className="card-frame p-6 text-center">ยังไม่มีบทสนทนาในระดับนี้</p>}
 
       {line && !finished && (
@@ -80,7 +80,7 @@ export default function SentenceBuilder() {
               <SpeakButton text={line.zh} size="lg" />
             </div>
             <p className="mt-2 text-xs text-ink/50">ฟังประโยคแล้วเรียงคำตามที่ได้ยิน · กดปุ่มลำโพงเพื่อฟังซ้ำ</p>
-            {state === 'right' && <p className="mt-2 text-sm font-medium text-emerald-700">{line.pinyin}</p>}
+            {state === 'right' && <Py value={line.pinyin} as="p" className="mt-2 text-sm font-medium text-emerald-700" />}
           </div>
 
           <div className={`flex min-h-20 flex-wrap items-center gap-2 rounded-2xl border-2 border-dashed p-3 ${state === 'right' ? 'animate-bounce-in border-emerald-500 bg-emerald-50' : state === 'wrong' ? 'animate-shake border-rose-500 bg-rose-50' : 'border-gold bg-white/60'}`}>
@@ -88,7 +88,7 @@ export default function SentenceBuilder() {
             {answer.map((c) => (
               <button key={c.id} disabled={state === 'right'} onClick={() => { speak(c.text); setAnswer(answer.filter((x) => x.id !== c.id)); setState('play') }}
                 className="flex animate-bounce-in flex-col items-center rounded-xl bg-white px-3.5 py-2 shadow-md ring-2 ring-vermilion/60 transition hover:-translate-y-0.5">
-                <span className="text-xs text-vermilion">{py(c.text)}</span>
+                <Py text={c.text} className="text-xs text-vermilion" />
                 <span className="font-hanzi text-xl font-bold">{c.text}</span>
               </button>
             ))}
@@ -98,7 +98,7 @@ export default function SentenceBuilder() {
             {bank.map((c) => (
               <button key={c.id} disabled={used.has(c.id) || state === 'right'} onClick={() => { speak(c.text); setAnswer([...answer, c]); setState('play') }}
                 className="flex flex-col items-center rounded-xl bg-white px-3.5 py-2 shadow-sm ring-2 ring-gold-light transition hover:-translate-y-0.5 hover:shadow-md hover:ring-vermilion disabled:translate-y-0 disabled:opacity-30 disabled:shadow-none">
-                <span className="text-xs text-vermilion">{py(c.text)}</span>
+                <Py text={c.text} className="text-xs text-vermilion" />
                 <span className="font-hanzi text-xl font-bold">{c.text}</span>
               </button>
             ))}

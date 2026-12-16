@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
+import Py from '../../components/Py'
 import type { Reward } from '../../lib/api'
 import { shuffle } from '../../lib/util'
 import { speak } from '../../lib/speech'
-import { py } from '../../lib/pinyin'
 import { useReward } from '../../components/useReward'
 import Loading from '../../components/Loading'
 import { Check, Footprints, Timer } from 'lucide-react'
@@ -63,7 +63,7 @@ export default function MatchGame() {
   return (
     <GameFrame title="จับคู่คำศัพท์" zh="配对" hint="จับคู่ตัวอักษรจีนกับความหมายภาษาไทยให้ครบ ยิ่งผิดน้อยยิ่งได้ XP มาก">
       <LevelPicker level={level} onChange={setLevel} />
-      {isLoading && <Loading />}
+      {isLoading && <Loading inline />}
       {!isLoading && tiles.length === 0 && <p className="card-frame p-6 text-center">ระดับนี้มีคำศัพท์น้อยเกินไป</p>}
       {tiles.length > 0 && (
         <>
@@ -83,7 +83,7 @@ export default function MatchGame() {
               return (
                 <button key={`${round}-${t.key}`} disabled={isDone} onClick={() => tap(t)} style={{ animationDelay: isDone || wrong.length ? undefined : `${ti * 45}ms` }}
                   className={`flex min-h-24 items-center justify-center rounded-2xl p-2 text-center shadow-sm transition ${state} ${t.kind === 'zh' ? 'font-hanzi text-2xl font-bold' : 'text-sm font-medium'}`}>
-                  {t.kind === 'zh' ? <span className="flex flex-col items-center"><span className="text-xs font-normal text-vermilion">{py(t.text)}</span>{t.text}</span> : t.text}
+                  {t.kind === 'zh' ? <span className="flex flex-col items-center"><Py text={t.text} className="text-xs font-normal text-vermilion" />{t.text}</span> : t.text}
                 </button>
               )
             })}

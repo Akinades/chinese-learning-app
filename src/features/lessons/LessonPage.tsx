@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import Py from '../../components/Py'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type Lesson, type LessonSummary, type Reward } from '../../lib/api'
-import { fetchDecks, fetchWords } from '../decks/api'
+import { fetchAllWords, fetchDecks } from '../decks/api'
 import { ArrowLeft, ArrowRight, Trophy } from 'lucide-react'
 import { Button } from '../../components/ui'
 import { useHideDock } from '../../lib/useHideDock'
@@ -59,7 +60,7 @@ function Player({ lesson }: { lesson: Lesson }) {
 
   const { data: decks } = useQuery({ queryKey: ['decks'], queryFn: fetchDecks, enabled: lesson.kind !== 'foundation' })
   const deck = decks?.find((d) => d.level === lesson.level)
-  const { data: levelWords } = useQuery({ queryKey: ['words', deck?.id], queryFn: () => fetchWords(deck!.id), enabled: !!deck, staleTime: Infinity })
+  const { data: levelWords } = useQuery({ queryKey: ['words-all', deck?.id], queryFn: () => fetchAllWords(deck!.id), enabled: !!deck, staleTime: Infinity })
   const { data: list } = useQuery({ queryKey: ['lessons'], queryFn: () => api<LessonSummary[]>('/api/lessons') })
   const nextLesson = list?.filter((l) => l.level === lesson.level).find((l) => l.order === lesson.order + 1)
 
@@ -99,6 +100,7 @@ function Player({ lesson }: { lesson: Lesson }) {
         <Link to="/lessons" aria-label="กลับเส้นทางเรียน" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-ink/60 shadow ring-1 ring-black/5 transition hover:text-vermilion"><ArrowLeft size={20} /></Link>
         <div className="min-w-0">
           <p className="text-xs font-semibold tracking-wider text-gold">{lesson.level === 'FOUND' ? 'พื้นฐาน' : lesson.level === 'LIFE' ? 'ใช้จริง' : lesson.level.replace('HSK', 'HSK ')} · บทที่ {lesson.order}</p>
+          <Py text={lesson.title_zh} as="p" className="truncate text-xs font-medium text-vermilion" />
           <h1 className="truncate font-hanzi text-xl font-bold leading-tight sm:text-2xl">{lesson.title_zh} <span className="text-base font-medium text-ink/55">{lesson.title_th}</span></h1>
         </div>
       </div>
@@ -121,7 +123,7 @@ function Player({ lesson }: { lesson: Lesson }) {
         {step.key === 'dialogue' && <DialogueView lesson={lesson} />}
         {step.key === 'grammar' && <GrammarStep points={lesson.grammar} />}
         {step.key.startsWith('sec') && <FoundationSectionView section={lesson.sections[Number(step.key.slice(3))]} />}
-        {isPractice && (questions.length ? <ExerciseRunner key={attempt} questions={questions} onFinish={finish} /> : <Loading text="กำลังเตรียมแบบฝึกหัด..." />)}
+        {isPractice && (questions.length ? <ExerciseRunner key={attempt} questions={questions} onFinish={finish} /> : <Loading inline text="กำลังเตรียมแบบฝึกหัด..." />)}
         {step.key === 'summary' && (
           <div className="card-frame mx-auto max-w-md space-y-3 p-8 text-center">
             {result ? (

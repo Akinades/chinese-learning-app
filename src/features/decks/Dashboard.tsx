@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import Py from '../../components/Py'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { BookOpen, ChevronRight, Flame, Gamepad2, Layers, Play, Star, Target, Trophy, Zap, type LucideIcon } from 'lucide-react'
@@ -113,6 +114,7 @@ export default function Dashboard() {
           <span className="animate-glow ml-1 flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-vermilion to-[#d6402f] text-white shadow-lg shadow-vermilion/30 sm:h-20 sm:w-20"><Play size={30} fill="currentColor" /></span>
           <div className="min-w-0 flex-1">
             <p className="text-xs font-bold tracking-wider text-vermilion">{eyebrow}</p>
+            {nextLesson && <Py text={nextLesson.title_zh} as="p" className="truncate text-sm font-medium text-vermilion" />}
             <p className="truncate font-hanzi text-xl font-bold sm:text-2xl">{nextLesson ? nextLesson.title_zh : '复习一下'}</p>
             <p className="truncate text-sm text-ink/60">{nextLesson ? nextLesson.title_th : 'กลับไปทบทวนบทที่ผ่านมา'}</p>
             <div className="mt-2 flex items-center gap-2">
@@ -208,18 +210,18 @@ export default function Dashboard() {
           {wotd ? (
             <>
               <p className="mt-2 font-hanzi text-5xl font-bold">{wotd.hanzi}</p>
-              <p className="mt-1 font-medium text-vermilion">{wotd.pinyin}</p>
+              <Py value={wotd.pinyin} as="p" className="mt-1 font-medium text-vermilion" />
               <p className="text-ink/80">{wotd.meaning_th}</p>
               <div className="mt-2 flex justify-center"><SpeakButton text={wotd.hanzi} size="lg" /></div>
             </>
-          ) : <p className="mt-4 text-ink/50">กำลังโหลด...</p>}
+          ) : <p className="mt-4 text-sm text-ink/50">{wotdWords ? 'เรียนบทเรียนเพื่อปลดล็อกคำศัพท์ แล้วคำประจำวันจะมาแสดงที่นี่' : (wotdDeck ? 'กำลังโหลด...' : 'ยังไม่มีคำศัพท์')}</p>}
         </section>
 
         <section className="space-y-4">
           <div className="card-frame p-5 text-center">
             <p className="text-xs font-semibold tracking-widest text-gold">วลีประจำวัน</p>
             <p className="mt-2 font-hanzi text-2xl font-bold">{phrase.zh}</p>
-            <p className="text-sm text-vermilion">{phrase.py}</p>
+            <Py value={phrase.py} as="p" className="text-sm text-vermilion" />
             <p className="text-sm text-ink/70">{phrase.th}</p>
             <div className="mt-2 flex justify-center"><SpeakButton text={phrase.zh} /></div>
           </div>

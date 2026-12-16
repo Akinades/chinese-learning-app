@@ -5,8 +5,8 @@ import { displayName, api, setToken, type AuthUser, type Dashboard, type Profile
 import { useAuth } from '../auth/AuthContext'
 import Loading from '../../components/Loading'
 import Modal from '../../components/Modal'
+import PinyinSwitch from '../../components/PinyinSwitch'
 import { InkMountains } from '../../components/art'
-import Mascot from '../../components/Mascot'
 import { Button, Field, Input } from '../../components/ui'
 import { useToast } from '../../components/Toast'
 
@@ -91,7 +91,9 @@ export default function ProfilePage() {
       <section className="card-frame overflow-hidden !p-0">
         <div className="relative h-28 bg-vermilion sm:h-32">
           <InkMountains className="pointer-events-none absolute inset-x-0 bottom-0 h-full w-full opacity-70" />
-          <Mascot mood="happy" size={64} className="absolute bottom-1 right-4 z-10" />
+          <div className="absolute right-3 top-3 z-10 flex items-center gap-2 rounded-full bg-black/20 py-1 pl-3 pr-1.5 text-sm font-semibold text-white backdrop-blur">
+            พินอิน <PinyinSwitch />
+          </div>
         </div>
         <div className="relative z-10 -mt-12 flex flex-col items-center px-5 pb-6 text-center sm:-mt-14">
           <div className="relative z-10 flex h-24 w-24 items-center justify-center rounded-full border-4 border-white bg-vermilion text-4xl font-bold uppercase text-white shadow-lg ring-2 ring-gold sm:h-28 sm:w-28 sm:text-5xl">{shown[0]}</div>

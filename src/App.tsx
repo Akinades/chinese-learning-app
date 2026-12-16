@@ -6,6 +6,7 @@ import ProtectedLayout from './features/auth/ProtectedLayout'
 import Dashboard from './features/decks/Dashboard'
 import DecksPage from './features/decks/DecksPage'
 import WordsPage from './features/decks/WordsPage'
+import LearnPage from './features/learn/LearnPage'
 import StudyPage from './features/study/StudyPage'
 import UsersPage from './features/admin/UsersPage'
 import LessonsPage from './features/lessons/LessonsPage'
@@ -16,6 +17,7 @@ import ListenGame from './features/games/ListenGame'
 import SentenceBuilder from './features/games/SentenceBuilder'
 import ProfilePage from './features/profile/ProfilePage'
 import QuizPage from './features/quiz/QuizPage'
+import { PinyinProvider } from './lib/pinyinPref'
 import { ToastProvider } from './components/Toast'
 import { ConfirmProvider } from './components/Confirm'
 import { RewardProvider } from './components/useReward'
@@ -26,6 +28,7 @@ const queryClient = new QueryClient()
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
+      <PinyinProvider>
       <ToastProvider>
         <ConfirmProvider>
           <MascotProvider>
@@ -39,6 +42,7 @@ export default function App() {
                   <Route index element={<Dashboard />} />
                   <Route path="/decks" element={<DecksPage />} />
                   <Route path="/decks/:deckId/words" element={<WordsPage />} />
+                  <Route path="/learn/:deckId" element={<LearnPage />} />
                   <Route path="/study/:deckId" element={<StudyPage />} />
                   <Route path="/quiz/:deckId" element={<QuizPage />} />
                   <Route path="/lessons" element={<LessonsPage />} />
@@ -58,6 +62,7 @@ export default function App() {
           </MascotProvider>
         </ConfirmProvider>
       </ToastProvider>
+      </PinyinProvider>
     </QueryClientProvider>
   )
 }

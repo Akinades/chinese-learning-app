@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Py from '../../components/Py'
 import type { FoundationSection, GrammarPoint, LessonVocab } from '../../lib/api'
 import { speak } from '../../lib/speech'
 import SpeakButton from '../../components/SpeakButton'
@@ -16,7 +17,7 @@ export function VocabStep({ vocab, onDone }: { vocab: LessonVocab[]; onDone: () 
       <p className="text-center text-sm text-ink/60">คำศัพท์ใหม่ {i + 1} / {vocab.length}</p>
       <div key={i} className="card-frame animate-rise relative flex min-h-72 flex-col items-center justify-center gap-2 overflow-hidden p-8 text-center"><span className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-gold via-vermilion to-gold" />
         <span className="font-hanzi text-7xl font-bold sm:text-8xl">{v.hanzi}</span>
-        <span className="text-2xl font-medium text-vermilion">{v.pinyin}</span>
+        <Py value={v.pinyin} className="text-2xl font-medium text-vermilion" />
         <span className="text-xl">{v.meaning_th}</span>
         <SpeakButton text={v.hanzi} size="lg" />
         {v.example_zh && (
@@ -48,7 +49,7 @@ export function GrammarStep({ points }: { points: GrammarPoint[] }) {
               <div key={k} className="flex items-start gap-2 rounded-2xl bg-paper px-3.5 py-2.5">
                 <div className="flex-1">
                   <p className="font-hanzi text-lg font-bold">{e.zh}</p>
-                  <p className="text-sm text-vermilion">{e.pinyin}</p>
+                  <Py value={e.pinyin} as="p" className="text-sm text-vermilion" />
                   <p className="text-sm text-ink/70">{e.th}</p>
                 </div>
                 <SpeakButton text={e.zh} size="sm" />

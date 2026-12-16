@@ -2,7 +2,8 @@ import type { FoundationQuiz, Lesson, LessonVocab, Word } from '../../lib/api'
 import { shuffle } from '../../lib/util'
 
 export type Question =
-  | { kind: 'choice'; prompt: string; big?: string; speak?: string; hint?: string; options: string[]; answer: number; optionClass?: string }
+  | { kind: 'choice'; wordId?: string; prompt: string; big?: string; speak?: string; hint?: string; options: string[]; answer: number; optionClass?: string }
+  | { kind: 'type'; wordId?: string; prompt: string; big: string; hint?: string; speak?: string; answer: string }
   | { kind: 'order'; th: string; zh: string; tokens: string[] }
   | { kind: 'pairs'; pairs: { zh: string; pinyin: string; th: string }[] }
 
@@ -10,7 +11,7 @@ type W = Pick<Word, 'hanzi' | 'pinyin' | 'meaning_th'>
 const PUNCT = /[，。？！、；：“”‘’,.?!;:\s]/g
 
 /** Builds options with exactly one correct item in a random position. */
-function withAnswer<T>(correct: T, distractors: T[], eq: (a: T, b: T) => boolean = (a, b) => a === b) {
+export function withAnswer<T>(correct: T, distractors: T[], eq: (a: T, b: T) => boolean = (a, b) => a === b) {
   const uniq: T[] = []
   for (const d of shuffle(distractors)) if (!eq(d, correct) && !uniq.some((u) => eq(u, d))) uniq.push(d)
   const opts = shuffle([correct, ...uniq.slice(0, 3)])

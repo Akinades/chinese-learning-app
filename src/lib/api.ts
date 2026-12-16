@@ -45,7 +45,7 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   return data as T
 }
 
-export type Deck = { id: string; title: string; description: string | null; level: string | null; wordCount?: number }
+export type Deck = { id: string; title: string; description: string | null; level: string | null; wordCount?: number; unlockedCount?: number }
 export type Word = {
   id: string
   deck_id: string
@@ -54,6 +54,7 @@ export type Word = {
   meaning_th: string
   example_zh: string | null
   example_th: string | null
+  unlocked?: boolean
 }
 export type UserCardRow = {
   user_id: string

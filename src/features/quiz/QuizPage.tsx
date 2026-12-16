@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import Py from '../../components/Py'
 import { Link, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import type { Word } from '../../lib/api'
@@ -80,7 +81,8 @@ export default function QuizPage() {
     <div className="mx-auto max-w-xl space-y-5">
       <TopBar back="/decks" backLabel="ชุดคำศัพท์" value={index} max={questions.length} label={`ข้อ ${index + 1} / ${questions.length}`} pills={<Pill icon={Check} tone="gold">คะแนน {score}</Pill>} />
       <div className="card-frame p-8 text-center">
-        <p className="font-hanzi text-7xl font-black sm:text-8xl">{q.word.hanzi}</p>
+        <Py value={q.word.pinyin} as="p" className="mb-1 text-2xl font-medium text-vermilion" />
+        <p className="font-hanzi text-7xl font-bold sm:text-8xl">{q.word.hanzi}</p>
         <SpeakButton text={q.word.hanzi} className="mt-2" />
         <p className="mt-3 text-ink/60">เลือกความหมายที่ถูกต้อง</p>
       </div>
@@ -98,7 +100,7 @@ export default function QuizPage() {
       </div>
       {answered && (
         <div className="flex items-center gap-3">
-          <p className="rounded-full bg-vermilion/10 px-4 py-1 text-lg font-medium text-vermilion">{q.word.pinyin}</p>
+          <span />
           <Button className="ml-auto inline-flex items-center gap-1" onClick={() => { setIndex((i) => i + 1); setPicked(null) }}>ข้อต่อไป <ChevronRight size={18} /></Button>
         </div>
       )}

@@ -1,7 +1,8 @@
 import { NavLink, Navigate, Outlet, useLocation } from 'react-router-dom'
+import { usePinyin } from '../../lib/pinyinPref'
 import { displayName } from '../../lib/api'
 import { useAuth } from './AuthContext'
-import { BookOpen, Gamepad2, House, Layers, LogOut, UserRound, Users, type LucideIcon } from 'lucide-react'
+import { Languages, BookOpen, Gamepad2, House, Layers, LogOut, UserRound, Users, type LucideIcon } from 'lucide-react'
 import { DragonIcon } from '../../components/art'
 import Menu, { MenuDivider, MenuItem } from '../../components/Menu'
 
@@ -22,6 +23,7 @@ export default function ProtectedLayout() {
   if (!signedIn) return <Navigate to="/login" replace />
 
   const display = displayName(user)
+  const pinyinPref = usePinyin()
   return (
     <div className="relative z-10 flex min-h-screen flex-col">
       <header className="sticky top-0 z-30 bg-gradient-to-r from-[#b3202a] via-vermilion to-[#c4262f] shadow-lg shadow-vermilion/20">
@@ -50,6 +52,14 @@ export default function ProtectedLayout() {
               <MenuDivider />
               <MenuItem to="/profile"><UserRound size={16} className="mr-2 inline -mt-0.5" />โปรไฟล์</MenuItem>
               <MenuItem to="/games"><Gamepad2 size={16} className="mr-2 inline -mt-0.5" />เกมฝึกภาษา</MenuItem>
+              <MenuItem keepOpen onClick={pinyinPref.toggle}>
+                <span className="flex items-center justify-between gap-3">
+                  <span className="flex items-center"><Languages size={16} className="mr-2 -mt-0.5" />แสดงพินอิน</span>
+                  <span aria-hidden className={`relative h-6 w-10 shrink-0 rounded-full transition ${pinyinPref.show ? 'bg-vermilion' : 'bg-ink/20'}`}>
+                    <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${pinyinPref.show ? 'left-[1.2rem]' : 'left-0.5'}`} />
+                  </span>
+                </span>
+              </MenuItem>
               {isAdmin && <MenuItem to="/admin/users"><Users size={16} className="mr-2 inline -mt-0.5" />จัดการผู้ใช้</MenuItem>}
               <MenuDivider />
               <MenuItem onClick={signOut} danger><LogOut size={16} className="mr-2 inline -mt-0.5" />ออกจากระบบ</MenuItem>

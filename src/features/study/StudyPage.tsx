@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import Py from '../../components/Py'
 import { useParams, Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { createEmptyCard, fsrs, Rating, type Card, type Grade } from 'ts-fsrs'
@@ -147,17 +148,18 @@ export default function StudyPage() {
             className={`flip-card min-h-80 cursor-pointer outline-none ${flipped ? 'is-flipped' : ''}`}
           >
             <div className="card-frame flip-face flex min-h-80 flex-col items-center justify-center gap-2 p-8">
-              <span className="font-hanzi text-7xl font-black sm:text-8xl">{w.hanzi}</span>
+              <Py value={w.pinyin} className="text-2xl font-medium text-vermilion" />
+              <span className="font-hanzi text-7xl font-bold sm:text-8xl">{w.hanzi}</span>
               <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-gold-light/40 px-3 py-1 text-sm text-ink/50"><RotateCw size={14} />แตะเพื่อพลิกดูคำตอบ</span>
             </div>
             <div className="card-frame flip-face flip-back flex flex-col items-center justify-center gap-1.5 overflow-y-auto p-6 !bg-white">
               <span className="font-hanzi text-6xl font-black">{w.hanzi}</span>
-              <span className="rounded-full bg-vermilion/10 px-4 py-0.5 text-2xl font-medium text-vermilion">{w.pinyin}</span>
+              <Py value={w.pinyin} className="rounded-full bg-vermilion/10 px-4 py-0.5 text-2xl font-medium text-vermilion" />
               <span className="font-hanzi text-xl font-semibold">{w.meaning_th}</span>
               <SpeakButton text={w.hanzi} size="lg" />
               {w.example_zh && (
                 <span className="mt-2 border-t border-gold-light pt-2 text-center text-sm text-ink/60">
-                  <span className="font-hanzi">{w.example_zh}</span><br />{w.example_th}
+                  <Py text={w.example_zh} className="block text-xs text-vermilion" /><span className="font-hanzi">{w.example_zh}</span><br />{w.example_th}
                 </span>
               )}
             </div>

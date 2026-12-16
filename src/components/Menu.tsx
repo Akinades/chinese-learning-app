@@ -71,10 +71,10 @@ export default function Menu({ trigger, children, align = 'right', width = 200 }
 const itemCls = (danger?: boolean) =>
   `flex w-full items-center gap-2 px-4 py-2 text-left text-sm transition hover:bg-vermilion/10 disabled:opacity-40 ${danger ? 'text-vermilion' : 'text-ink'}`
 
-export function MenuItem({ onClick, to, danger, disabled, children }: { onClick?: () => void; to?: string; danger?: boolean; disabled?: boolean; children: ReactNode }) {
+export function MenuItem({ onClick, to, danger, disabled, keepOpen, children }: { onClick?: () => void; to?: string; danger?: boolean; disabled?: boolean; keepOpen?: boolean; children: ReactNode }) {
   const close = useContext(CloseCtx)
   if (to) return <Link to={to} role="menuitem" onClick={close} className={itemCls(danger)}>{children}</Link>
-  return <button type="button" role="menuitem" disabled={disabled} onClick={() => { close(); onClick?.() }} className={itemCls(danger)}>{children}</button>
+  return <button type="button" role="menuitem" disabled={disabled} onClick={() => { if (!keepOpen) close(); onClick?.() }} className={itemCls(danger)}>{children}</button>
 }
 
 export const MenuDivider = () => <div className="my-1 border-t border-gold-light/60" role="separator" />
